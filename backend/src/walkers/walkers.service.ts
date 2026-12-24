@@ -49,15 +49,11 @@ export class WalkersService {
     }
   }
 
+  // Borrado logico (contrato seccion 2): la fila se desactiva, no se elimina.
+  // El borrado fisico llegara con la exportacion/eliminacion de cuenta (B-19).
   async remove(id: number): Promise<void> {
-    try {
-      await this.prisma.walker.delete({ where: { id } });
-    } catch (e) {
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2025') {
-        throw new NotFoundException('Paseador no encontrado');
-      }
-      throw e;
-    }
+    await this.get(id); // 404 si no existe
+    await this.prisma.walker.update({ where: { id }, data: { activo: false } });
   }
 
   private parse(body: unknown): WalkerInput {

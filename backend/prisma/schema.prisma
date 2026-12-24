@@ -1,0 +1,21 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Walker {
+  id                Int     @id @default(autoincrement())
+  nombre            String
+  telefono          String
+  email             String
+  zona              String
+  experiencia_anios Int     @default(0)
+  tiene_auto        Boolean @default(false)
+  activo            Boolean @default(true)
+
+  @@map("walkers")
+}

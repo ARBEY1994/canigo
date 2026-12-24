@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+*.log
+
+/generated/prisma
+
+# generado por prisma (se regenera con npx prisma generate)
+src/generated/

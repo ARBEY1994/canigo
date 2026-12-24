@@ -1,0 +1,344 @@
+@import "tailwindcss";
+
+/* Identidad provisional de CaniGo: para cambiar la marca, basta con editar estos valores. */
+@theme {
+  --color-cobalto: #2340e0;
+  --color-cobalto-hondo: #182fb0;
+  --color-cobalto-suave: #e9edff;
+  --color-pelota: #dcf545;
+  --color-pelota-hondo: #bdd61f;
+  --color-tinta: #12162e;
+  --color-gris: #565c78;
+  --color-linea: #dadeeb;
+  --color-control: #7f86a3;
+  --color-fondo: #f4f6fc;
+  --color-error: #b3202c;
+  --color-error-suave: #fdecee;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-gabarito);
+}
+
+html {
+  color-scheme: light;
+  accent-color: var(--color-cobalto);
+  scroll-behavior: smooth;
+}
+
+body {
+  background: #fff;
+  color: var(--color-tinta);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-cobalto);
+  outline-offset: 2px;
+}
+
+.sobre-cobalto :focus-visible {
+  outline-color: var(--color-pelota);
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    min-height: 48px;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1.25rem;
+    border-radius: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 150ms;
+  }
+
+  .btn:disabled {
+    cursor: wait;
+    opacity: 0.6;
+  }
+
+  .btn-primario {
+    background: var(--color-cobalto);
+    color: #fff;
+  }
+
+  .btn-primario:hover {
+    background: var(--color-cobalto-hondo);
+  }
+
+  .btn-pelota {
+    background: var(--color-pelota);
+    color: var(--color-tinta);
+  }
+
+  .btn-pelota:hover {
+    background: #fff;
+  }
+
+  .btn-suave {
+    background: var(--color-fondo);
+    color: var(--color-tinta);
+  }
+
+  .btn-suave:hover {
+    background: var(--color-linea);
+  }
+
+  .btn-peligro {
+    background: var(--color-error);
+    color: #fff;
+  }
+
+  .btn-peligro:hover {
+    background: #8f1621;
+  }
+
+  .btn-icono {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+    border-radius: 0.75rem;
+    color: var(--color-gris);
+    cursor: pointer;
+    transition: background-color 150ms, color 150ms;
+  }
+
+  .btn-icono:hover {
+    background: var(--color-cobalto-suave);
+    color: var(--color-cobalto);
+  }
+
+  .btn-icono:disabled {
+    cursor: wait;
+    opacity: 0.5;
+  }
+
+  /* 48px de area tactil y 16px de texto: evita el zoom automatico en iOS */
+  .field-control {
+    font: inherit;
+    font-size: 1rem;
+    min-height: 48px;
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--color-control);
+    border-radius: 0.75rem;
+    background: #fff;
+    color: var(--color-tinta);
+  }
+
+  .field-control::placeholder {
+    color: var(--color-gris);
+  }
+
+  .field-control:focus-visible {
+    outline-offset: 0;
+    border-color: transparent;
+  }
+
+  .field-control[aria-invalid="true"] {
+    border-color: var(--color-error);
+    background: var(--color-error-suave);
+  }
+
+  .interruptor {
+    position: relative;
+    flex: none;
+    width: 44px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--color-control);
+    transition: background-color 150ms;
+  }
+
+  .interruptor::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 3px;
+    inset-inline-start: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: #fff;
+    transition: translate 150ms;
+  }
+
+  [aria-checked="true"] > .interruptor,
+  input:checked + .interruptor {
+    background: var(--color-cobalto);
+  }
+
+  [aria-checked="true"] > .interruptor::after,
+  input:checked + .interruptor::after {
+    translate: 18px 0;
+  }
+
+  input:focus-visible + .interruptor {
+    outline: 3px solid var(--color-cobalto);
+    outline-offset: 2px;
+  }
+}
+
+/* Tabla de paseadores: filas en escritorio, fichas cuando el contenedor es angosto */
+.table-wrapper {
+  container-type: inline-size;
+}
+
+.walker-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.walker-table th,
+.walker-table td {
+  padding: 0.875rem 1rem;
+  text-align: start;
+  vertical-align: middle;
+}
+
+.walker-table thead th {
+  padding-block: 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-gris);
+}
+
+.walker-table tbody tr {
+  border-block-start: 1px solid var(--color-linea);
+}
+
+.walker-table tbody tr:hover {
+  background: var(--color-fondo);
+}
+
+@container (width < 800px) {
+  .walker-table,
+  .walker-table tbody {
+    display: block;
+  }
+
+  .walker-table thead {
+    display: none;
+  }
+
+  .walker-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.875rem 1rem;
+    padding: 1.125rem;
+  }
+
+  .walker-table tbody tr:first-child {
+    border-block-start: 0;
+  }
+
+  .walker-table tbody th,
+  .walker-table tbody td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+  }
+
+  .walker-table .celda-ancha {
+    grid-column: 1 / -1;
+  }
+
+  .walker-table td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--color-gris);
+  }
+}
+
+/* Dialogos nativos */
+dialog {
+  margin: auto;
+  width: min(92vw, 27rem);
+  padding: 1.5rem;
+  border-radius: 1.5rem;
+  background: #fff;
+  color: var(--color-tinta);
+}
+
+dialog.panel-lateral {
+  margin: 0 0 0 auto;
+  width: min(100vw, 30rem);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgb(18 22 46 / 0.55);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.panel-lateral[open] {
+    animation: entrar 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .cola {
+    transform-box: view-box;
+    transform-origin: 58px 102px;
+    animation: menear 480ms ease-in-out 8 alternate;
+  }
+
+  .ruta {
+    stroke-dasharray: 1;
+    animation: recorrer 2.4s ease-out both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@keyframes entrar {
+  from {
+    translate: 100% 0;
+  }
+}
+
+@keyframes menear {
+  from {
+    rotate: -9deg;
+  }
+  to {
+    rotate: 12deg;
+  }
+}
+
+@keyframes recorrer {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}

@@ -1,4 +1,16 @@
-# PROGRESO — Migración SQLite → PostgreSQL (canigo)
+# PROGRESO — canigo
+
+## Fase 0 del CONTRATO (24-12): DONE ✅ Prisma, ✅ CORS/env, ✅ id 400, ✅ paginacion, ✅ borrado logico, ✅ git, ✅ auth B-01/B-02 (Argon2id + cookie httpOnly + roles), ✅ login front. Pendiente: CI, reemplazar admin temporal (AdminTemporal9 en BD), recuperacion de clave (email), verificacion correo.
+
+### Pasos auth implementados
+- `POST /api/v1/auth/registro|login|logout`, `GET /me` (cookie `canigo_sesion`, 14d)
+- Guard global por ruta: walkers = lectura autenticada, escritura solo rol admin
+- Panel: `/admin/login`, 401 redirige, botones solo admin
+- Admin local de prueba: admin@canigo.test / AdminTemporal9 (CAMBIAR: poner ADMIN_CLAVE en .env y correr `node scripts/seed-admin.cjs admin@canigo.test`)
+
+---
+
+_Original: Migración SQLite → PostgreSQL (23-12)_
 
 _Última actualización: 2026-12-23_
 

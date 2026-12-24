@@ -13,6 +13,8 @@ interface Props {
   onEdit: (w: Walker) => void;
   onToggle: (w: Walker) => void;
   onDelete: (w: Walker) => void;
+  /** false = solo lectura (usuario autenticado sin rol admin) */
+  puedeEditar?: boolean;
 }
 
 const iniciales = (nombre: string) =>
@@ -35,6 +37,7 @@ export function WalkerTable({
   onEdit,
   onToggle,
   onDelete,
+  puedeEditar = true,
 }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [pending, setPending] = useState<Walker | null>(null);
@@ -135,21 +138,29 @@ export function WalkerTable({
                   )}
                 </td>
                 <td className="order-2">
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={w.activo}
-                    aria-label={`${w.nombre} disponible para pasear`}
-                    disabled={busyId === w.id}
-                    onClick={() => onToggle(w)}
-                    className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg text-sm font-medium disabled:cursor-wait disabled:opacity-50"
-                  >
-                    <span className="interruptor" />
-                    <span className="w-14 text-start">{w.activo ? "Activo" : "Inactivo"}</span>
-                  </button>
+                  {puedeEditar ? (
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={w.activo}
+                      aria-label={`${w.nombre} disponible para pasear`}
+                      disabled={busyId === w.id}
+                      onClick={() => onToggle(w)}
+                      className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg text-sm font-medium disabled:cursor-wait disabled:opacity-50"
+                    >
+                      <span className="interruptor" />
+                      <span className="w-14 text-start">{w.activo ? "Activo" : "Inactivo"}</span>
+                    </button>
+                  ) : (
+                    <span className="text-sm font-medium">
+                      {w.activo ? "Activo" : "Inactivo"}
+                    </span>
+                  )}
                 </td>
                 <td className="order-3">
                   <div className="flex justify-end">
+                    {puedeEditar && (
+                      <>
                     <button
                       type="button"
                       aria-label={`Editar a ${w.nombre}`}
@@ -173,6 +184,8 @@ export function WalkerTable({
                     >
                       <Icono d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
                     </button>
+                      </>
+                    )}
                   </div>
                 </td>
               </tr>
@@ -183,18 +196,18 @@ export function WalkerTable({
 
       <dialog ref={dialogRef} onClose={handleClose} aria-labelledby="delete-title">
         <h2 id="delete-title" className="font-display text-2xl font-bold text-balance">
-          ¿Eliminar a {pending?.nombre}?
+          ¿Desactivar a {pending?.nombre}?
         </h2>
         <p className="mt-2 leading-relaxed text-gris">
-          Se borrarán sus datos y no podrás recuperarlos. Si solo está
-          descansando, puedes marcarlo como inactivo.
+          Dejará de aparecer como disponible, pero conservamos su historial por
+          si vuelve a trabajar con nosotros.
         </p>
         <form method="dialog" className="mt-6 flex justify-end gap-3">
           <button autoFocus type="submit" value="cancel" className="btn btn-suave">
             Cancelar
           </button>
           <button type="submit" value="confirm" className="btn btn-peligro">
-            Eliminar
+            Desactivar
           </button>
         </form>
       </dialog>

@@ -19,3 +19,27 @@ model Walker {
 
   @@map("walkers")
 }
+
+// B-01/B-02: identidad y sesiones (contrato 4.2, grupo Identidad)
+model User {
+  id            String   @id @default(uuid())
+  correo        String   @unique
+  password_hash String
+  rol           String   @default("dueno") // dueno | paseador | admin
+  creado_en     DateTime @default(now())
+
+  sessions Session[]
+
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @default(uuid())
+  user       User     @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  user_id    String
+  expira_en  DateTime
+  creado_en  DateTime @default(now())
+
+  @@index([user_id])
+  @@map("sessions")
+}

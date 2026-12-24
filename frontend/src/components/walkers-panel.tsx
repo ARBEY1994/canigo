@@ -1,11 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
+  ApiError,
   createWalker,
   deleteWalker,
   listWalkers,
+  logout,
   updateWalker,
+  yo,
+  type SesionUsuario,
   type Walker,
   type WalkerInput,
 } from "@/lib/api";
@@ -27,6 +32,8 @@ const normalizar = (s: string) =>
   s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
 export function WalkersPanel() {
+  const router = useRouter();
+  const [sesion, setSesion] = useState<SesionUsuario | null>(null);
   const [walkers, setWalkers] = useState<Walker[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState("");
@@ -44,12 +51,19 @@ export function WalkersPanel() {
           setWalkers(data);
           setLoadError(false);
         },
-        () => setLoadError(true),
+        (e: unknown) => {
+          if (e instanceof ApiError && e.status === 401) {
+            router.replace("/admin/login");
+            return;
+          }
+          setLoadError(true);
+        },
       ),
-    [],
+    [router],
   );
 
   useEffect(() => {
+    void yo().then(setSesion, () => undefined);
     void load();
   }, [load]);
 
@@ -150,6 +164,23 @@ export function WalkersPanel() {
         <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-8">
           <Logo />
           <p className="text-sm font-medium">Panel del equipo</p>
+          {sesion && (
+            <div className="ms-auto flex items-center gap-3">
+              <span className="hidden text-sm opacity-90 sm:inline">
+                {sesion.correo} · {sesion.rol}
+              </span>
+              <button
+                type="button"
+                onClick={async () => {
+                  await logout().catch(() => undefined);
+                  router.replace("/admin/login");
+                }}
+                className="min-h-11 cursor-pointer rounded-lg border border-white/40 px-3 text-sm font-medium transition-colors hover:bg-white/10"
+              >
+                Salir
+              </button>
+            </div>
+          )}
         </div>
       </header>
 
@@ -164,12 +195,14 @@ export function WalkersPanel() {
                 `${activos} de ${total} ${total === 1 ? "disponible" : "disponibles"} para pasear`}
             </p>
           </div>
-          <button type="button" onClick={() => openForm(null)} className="btn btn-primario">
-            <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
-              <path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" />
-            </svg>
-            Registrar paseador
-          </button>
+          {sesion?.rol === "admin" && (
+            <button type="button" onClick={() => openForm(null)} className="btn btn-primario">
+              <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
+                <path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" />
+              </svg>
+              Registrar paseador
+            </button>
+          )}
         </div>
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
@@ -222,6 +255,7 @@ export function WalkersPanel() {
               walkers={walkers === null ? null : filtered}
               hasAny={total > 0}
               busyId={busyId}
+              puedeEditar={sesion?.rol === "admin"}
               onCreate={() => openForm(null)}
               onClearFilters={() => {
                 setQuery("");

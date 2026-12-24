@@ -1,6 +1,6 @@
 # PROGRESO — canigo
 
-## Fase 0 del CONTRATO (24-12): DONE ✅ Prisma, ✅ CORS/env, ✅ id 400, ✅ paginacion, ✅ borrado logico, ✅ git, ✅ auth B-01/B-02 (Argon2id + cookie httpOnly + roles), ✅ login front. Pendiente: CI, reemplazar admin temporal (AdminTemporal9 en BD), recuperacion de clave (email), verificacion correo.
+## Fase 0 del CONTRATO (24-12): DONE ✅ Prisma, ✅ CORS/env, ✅ id 400, ✅ paginacion, ✅ borrado logico, ✅ git, ✅ auth B-01/B-02 (Argon2id + cookie httpOnly + roles), ✅ login front, ✅ tests e2e (8, `npm test` en backend), ✅ workflow CI (.github listo para cuando se suba a GitHub). Pendiente: recuperacion de clave (email, decide proveedor), push a GitHub (decision del usuario), reemplazar admin temporal (AdminTemporal9 en BD).
 
 ### Pasos auth implementados
 - `POST /api/v1/auth/registro|login|logout`, `GET /me` (cookie `canigo_sesion`, 14d)

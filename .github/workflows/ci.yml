@@ -33,9 +33,7 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
-      - run: psql "$DATABASE_URL" -c "CREATE DATABASE canigo" || true
-        env:
-          PGPASSWORD: ci_test
+      - run: psql "postgres://postgres:ci_test@localhost:5432/postgres" -c "CREATE DATABASE canigo" || true
       - run: npx prisma migrate deploy
       - run: npm run build
       - run: npm test

@@ -196,6 +196,40 @@ body {
   }
 }
 
+/* Colores del perro salchicha; las variantes solo cambian estas variables */
+:root {
+  --pelaje: var(--color-pelota);
+  --pelaje-hondo: var(--color-pelota-hondo);
+  --rasgo: var(--color-tinta);
+  --collar: var(--color-tinta);
+}
+
+.pelaje-cobalto {
+  --pelaje: var(--color-cobalto);
+  --pelaje-hondo: var(--color-cobalto-hondo);
+  --collar: #fff;
+}
+
+.pelaje-blanco {
+  --pelaje: #fff;
+  --pelaje-hondo: var(--color-linea);
+  --collar: var(--color-cobalto);
+}
+
+.pelaje-tinta {
+  --pelaje: var(--color-tinta);
+  --pelaje-hondo: #2b3157;
+  --rasgo: #fff;
+  --collar: var(--color-cobalto);
+}
+
+/* El marcador del mapa queda al final de la ruta si no hay animacion */
+.marcador-ruta {
+  offset-path: path("M96 312 85 196 204 184C250 178 262 262 300 250 330 240 338 214 332 172L436 161");
+  offset-rotate: 0deg;
+  offset-distance: 100%;
+}
+
 /* Tabla de paseadores: filas en escritorio, fichas cuando el contenedor es angosto */
 .table-wrapper {
   container-type: inline-size;
@@ -307,9 +341,28 @@ dialog::backdrop {
     animation: menear 480ms ease-in-out 8 alternate;
   }
 
-  .ruta {
-    stroke-dasharray: 1;
-    animation: recorrer 2.4s ease-out both;
+  .salchicha:hover .cola {
+    animation: menear 240ms ease-in-out infinite alternate;
+  }
+
+  /* El recorrido avanza con el scroll; sin soporte, se ve completo */
+  @supports (animation-timeline: view()) {
+    .mapa {
+      view-timeline: --mapa;
+    }
+
+    .ruta {
+      stroke-dasharray: 1 2;
+      animation: recorrer linear both;
+      animation-timeline: --mapa;
+      animation-range: entry 60% contain 70%;
+    }
+
+    .marcador-ruta {
+      animation: seguir-ruta linear both;
+      animation-timeline: --mapa;
+      animation-range: entry 60% contain 70%;
+    }
   }
 }
 
@@ -340,5 +393,14 @@ dialog::backdrop {
   }
   to {
     stroke-dashoffset: 0;
+  }
+}
+
+@keyframes seguir-ruta {
+  from {
+    offset-distance: 0%;
+  }
+  to {
+    offset-distance: 100%;
   }
 }

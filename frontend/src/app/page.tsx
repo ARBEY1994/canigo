@@ -1,20 +1,30 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
+import { NAV_SITIO } from "@/components/site";
+import {
+  BarrioFondo,
+  EjemploPaseo,
+  EjemploReporte,
+  EjemploReserva,
+} from "@/components/home-ilustraciones";
 import { Salchicha } from "@/components/salchicha";
 
 const PASOS = [
   {
     titulo: "Reserva",
+    Ejemplo: EjemploReserva,
     texto:
       "Eliges el día, la hora y el paseador. Ves el precio total y la política de cancelación antes de pagar.",
   },
   {
     titulo: "Paseo",
+    Ejemplo: EjemploPaseo,
     texto:
       "Tu paseador recoge al perro y comparte el recorrido. Tú lo sigues en el mapa, con la hora de la última ubicación.",
   },
   {
     titulo: "Reporte",
+    Ejemplo: EjemploReporte,
     texto:
       "Al terminar recibes la ruta, las fotos y las novedades. Después calificas el paseo.",
   },
@@ -33,6 +43,15 @@ export default function Home() {
             >
               Cómo funciona
             </a>
+            {NAV_SITIO.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="hidden min-h-11 items-center rounded-lg px-3 hover:underline md:flex"
+              >
+                {item.label}
+              </Link>
+            ))}
             <Link
               href="/admin/paseadores"
               className="flex min-h-11 items-center rounded-lg px-3 hover:underline"
@@ -42,65 +61,81 @@ export default function Home() {
           </nav>
         </header>
 
-        <div className="mx-auto w-full max-w-6xl px-5 pt-12 sm:px-8 sm:pt-16">
-          <h1 className="max-w-[12ch] font-display text-[clamp(3.25rem,10vw,7.5rem)] leading-[0.96] font-bold tracking-[-0.035em] text-balance">
-            Paseos largos, dueños tranquilos.
-          </h1>
-          <div className="mt-7 flex flex-wrap items-end justify-between gap-6">
-            <p className="max-w-[44ch] text-lg leading-relaxed text-pretty">
+        <div className="relative">
+          <BarrioFondo />
+          <div className="relative mx-auto w-full max-w-6xl px-5 pt-10 sm:px-8 sm:pt-16">
+            <h1 className="font-display text-[clamp(3.1rem,9.4vw,8.5rem)] leading-[0.94] font-bold tracking-[-0.035em]">
+              <span className="block">Paseos largos,</span>{" "}
+              <span className="block">dueños tranquilos.</span>
+            </h1>
+            <p className="mt-7 max-w-[44ch] text-lg leading-relaxed text-pretty sm:text-xl sm:leading-relaxed">
               CaniGo te conectará con paseadores de tu barrio y te mostrará por
               dónde va tu perro. Muy pronto en Colombia.
             </p>
-            <a href="#paseo" className="btn btn-pelota">
+            <a href="#paseo" className="btn btn-pelota mt-7">
               Mira cómo será un paseo
             </a>
           </div>
-        </div>
 
-        <div className="mt-10 pr-5 pl-5 sm:mt-14 sm:pr-[6vw] sm:pl-[10vw]">
-          <Salchicha />
+          <div className="relative mt-14 pr-5 pl-5 sm:mt-16 sm:pr-[6vw] sm:pl-[10vw]">
+            <Salchicha className="h-36 w-full sm:h-52 lg:h-64" />
+          </div>
         </div>
         <div className="h-5 bg-cobalto-hondo" />
       </div>
 
-      <main className="flex-1">
+      <main className="flex flex-1 flex-col">
         <section
           id="paseo"
           aria-labelledby="paseo-titulo"
-          className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-2 lg:gap-20"
+          className="mx-auto w-full max-w-6xl px-5 py-20 sm:px-8 sm:py-28"
         >
-          <div>
-            <h2
-              id="paseo-titulo"
-              className="font-display text-4xl leading-none font-bold tracking-tight text-balance sm:text-5xl"
-            >
-              De tu puerta al parque, y de vuelta
-            </h2>
-            <ol className="mt-10 flex flex-col gap-8">
-              {PASOS.map((paso, i) => (
-                <li key={paso.titulo} className="flex gap-5">
-                  <span
-                    aria-hidden="true"
-                    className="grid size-11 flex-none place-items-center rounded-full bg-cobalto font-display text-xl font-bold text-white"
-                  >
-                    {i + 1}
-                  </span>
-                  <div>
-                    <h3 className="font-display text-2xl font-bold">{paso.titulo}</h3>
-                    <p className="mt-1 max-w-[46ch] leading-relaxed text-gris">
-                      {paso.texto}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <MapaEjemplo />
+          <h2
+            id="paseo-titulo"
+            className="max-w-[14ch] font-display text-[clamp(2.5rem,6vw,4.5rem)] leading-none font-bold tracking-[-0.03em] text-balance"
+          >
+            De tu puerta al parque, y de vuelta
+          </h2>
+          <p className="mt-5 max-w-[48ch] text-lg leading-relaxed text-gris">
+            Así será un paseo con CaniGo. Las pantallas son ejemplos.
+          </p>
+
+          <ol className="mt-14 sm:mt-20">
+            {PASOS.map(({ titulo, texto, Ejemplo }, i) => (
+              <li
+                key={titulo}
+                className="group relative grid grid-cols-[2.75rem_minmax(0,1fr)] gap-x-4 gap-y-6 pb-14 last:pb-0 sm:gap-x-6 lg:grid-cols-[2.75rem_minmax(0,1fr)_minmax(0,1.25fr)] lg:items-center lg:gap-x-8 lg:pb-20"
+              >
+                {/* La ruta que une las paradas */}
+                <span
+                  aria-hidden="true"
+                  className="absolute top-0 bottom-0 left-[1.125rem] w-2 bg-cobalto group-first:top-5 group-last:bottom-auto group-last:h-5 lg:group-first:top-[calc(50%-2.5rem)] lg:group-last:h-1/2"
+                />
+                <span
+                  aria-hidden="true"
+                  className="relative grid size-11 place-items-center rounded-full bg-cobalto font-display text-xl font-bold text-white"
+                >
+                  {i + 1}
+                </span>
+                <div>
+                  <h3 className="font-display text-3xl leading-tight font-bold tracking-tight sm:text-4xl">
+                    {titulo}
+                  </h3>
+                  <p className="mt-2 max-w-[40ch] text-lg leading-relaxed text-gris">
+                    {texto}
+                  </p>
+                </div>
+                <div className="col-start-2 lg:col-start-3">
+                  <Ejemplo />
+                </div>
+              </li>
+            ))}
+          </ol>
         </section>
 
-        <section className="bg-pelota">
-          <div className="mx-auto grid w-full max-w-6xl gap-6 px-5 py-16 sm:px-8 sm:py-20 lg:grid-cols-2 lg:items-end lg:gap-20">
-            <h2 className="font-display text-4xl leading-none font-bold tracking-tight text-balance sm:text-5xl">
+        <section className="flex flex-1 flex-col justify-between overflow-hidden bg-pelota">
+          <div className="mx-auto grid w-full max-w-6xl gap-6 px-5 pt-16 sm:px-8 sm:pt-24 lg:grid-cols-[1.2fr_1fr] lg:items-end lg:gap-16">
+            <h2 className="font-display text-[clamp(2.5rem,6vw,4.5rem)] leading-none font-bold tracking-[-0.03em] text-balance">
               ¿Paseas perros en tu barrio?
             </h2>
             <p className="max-w-[48ch] text-lg leading-relaxed">
@@ -108,6 +143,13 @@ export default function Home() {
               aceptar los paseos que te sirvan. Las postulaciones abrirán antes
               del lanzamiento.
             </p>
+          </div>
+          <div className="mx-auto mt-14 flex w-full max-w-7xl items-end gap-3 px-5 sm:mt-20 sm:gap-8 sm:px-8">
+            <Salchicha className="pelaje-cobalto h-16 flex-[3] sm:h-28 lg:h-40" />
+            <Salchicha className="pelaje-blanco h-12 flex-1 sm:h-20 lg:h-28" />
+            <div className="hidden flex-[2] md:block">
+              <Salchicha className="pelaje-tinta h-24 lg:h-32" />
+            </div>
           </div>
         </section>
       </main>
@@ -119,51 +161,5 @@ export default function Home() {
         </div>
       </footer>
     </>
-  );
-}
-
-/** Ilustracion de un recorrido; no usa datos ni lugares reales. */
-function MapaEjemplo() {
-  return (
-    <figure>
-      <div className="relative overflow-hidden rounded-3xl bg-cobalto-suave">
-        <svg viewBox="0 0 480 500" className="block w-full" aria-hidden="true">
-          <g stroke="#fff" strokeWidth="16" fill="none">
-            <path d="M-10 90 490 40M-10 205 490 155M-10 320 490 270M-10 435 490 385" />
-            <path d="M70-10 120 510M190-10 240 510M310-10 360 510M430-10 480 510" />
-          </g>
-          <path
-            d="M222 194 332 183 341 279 231 290z"
-            fill="#bfe3c4"
-            stroke="#bfe3c4"
-            strokeWidth="14"
-            strokeLinejoin="round"
-          />
-          <path
-            className="ruta"
-            pathLength="1"
-            d="M96 312 85 196 204 184C250 178 262 262 300 250 330 240 338 214 332 172L436 161"
-            fill="none"
-            stroke="var(--color-cobalto)"
-            strokeWidth="9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="96" cy="312" r="11" fill="#fff" stroke="var(--color-cobalto)" strokeWidth="7" />
-          <circle cx="436" cy="161" r="21" fill="var(--color-cobalto)" />
-          <circle cx="436" cy="161" r="10" fill="var(--color-pelota)" />
-        </svg>
-        <div className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-4 rounded-2xl bg-white p-4">
-          <div>
-            <p className="font-display text-lg font-bold">Paseo de Canela</p>
-            <p className="text-sm text-gris">Última ubicación hace 1 min</p>
-          </div>
-          <p className="font-display text-2xl font-bold tabular-nums">32 min</p>
-        </div>
-      </div>
-      <figcaption className="mt-3 text-sm text-gris">
-        Ejemplo de cómo verás el recorrido.
-      </figcaption>
-    </figure>
   );
 }

@@ -1,6 +1,17 @@
 # PROGRESO — canigo
 
-## Fase 0 del CONTRATO (24-12): DONE ✅ Prisma, ✅ CORS/env, ✅ id 400, ✅ paginacion, ✅ borrado logico, ✅ git, ✅ auth B-01/B-02 (Argon2id + cookie httpOnly + roles), ✅ login front, ✅ tests e2e (8, `npm test` en backend), ✅ workflow CI (.github listo para cuando se suba a GitHub). Pendiente: recuperacion de clave (email, decide proveedor), push a GitHub (decision del usuario), reemplazar admin temporal (AdminTemporal9 en BD).
+## Fase 1 del CONTRATO (28-12): en curso — catálogo y cobertura nacional hechos
+Decisiones del usuario: **cobertura a nivel nacional** (decisión #1: todos los municipios de Colombia, mapa de cobertura, no lista de Bogotá) y **comisión baja al arranque** (decisión #2: 10 % en `configuracion.comision_pct`, editable en BD).
+
+- ✅ Schema + migración `catalogo`: `zonas`, `servicios`, `precios` (vigencias), `configuracion`.
+- ✅ API pública: `GET /api/v1/zonas|servicios|precios` (solo vigentes, dinero `{monto, moneda: COP}`, sin datos internos; filtros `duracion_min`/`cantidad_perros` con 400 en NaN).
+- ✅ `npm run seed:catalogo` (idempotente): paseo 30/60 min × 1-3 perros (60/1 = $25.000, coincide con el ejemplo del contrato) + 4 localidades de Bogotá + comision_pct=10.
+- ✅ Tests e2e del catálogo (4 nuevos, suite 12/12).
+- ✅ Frontend: `/precios` (F-03, tabla desde la API), `/paseos` (F-02), `/cobertura` (F-04) como Partial Prerender con `<Suspense>` (ojo: `cacheComponents` del Next 16 de este proyecto **prohíbe** `export const dynamic`; el patrón es shell estático + datos dentro de Suspense). Header/footer compartidos en `components/site.tsx`; enlaces en el nav del home.
+- ✅ Cobertura nacional (F-04): `zonas.departamento`; seed `npm run seed:cobertura` inserta 1 zona "Todo el casco urbano" por municipio (1100 municipios DANE, datos en `backend/scripts/data/municipios.json`). `/cobertura` = mapa SVG de Colombia por departamento (generado de geojson, `frontend/src/components/mapa-colombia.ts`, 33 formas) + buscador de municipios con filtro al tocar un departamento.
+- Pendiente Fase 1: F-05 perfil público del paseador, F-06/B-05 postulación con flujo de estados, F-27 panel de postulaciones, B-07 `walker_zones`/disponibilidad, consulta por dirección en cobertura.
+
+## Fase 0 del CONTRATO (24-12): DONE ✅ Prisma, ✅ CORS/env, ✅ id 400, ✅ paginacion, ✅ borrado logico, ✅ git, ✅ auth B-01/B-02 (Argon2id + cookie httpOnly + roles), ✅ login front, ✅ tests e2e (8, `npm test` en backend), ✅ workflow CI (.github listo para cuando se suba a GitHub). Pendiente: recuperacion de clave (email, decide proveedor), push a GitHub (decision del usuario), reemplazar admin temporal (AdminTemporal9 en BD). Rediseño del home (marca, decisión #7) DONE 28-12.
 
 ### Pasos auth implementados
 - `POST /api/v1/auth/registro|login|logout`, `GET /me` (cookie `canigo_sesion`, 14d)

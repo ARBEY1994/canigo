@@ -75,3 +75,47 @@ export const updateWalker = (id: number, input: WalkerInput) =>
   http.put<Walker>(`/walkers/${id}`, input).then((r) => r.data);
 
 export const deleteWalker = (id: number) => http.delete(`/walkers/${id}`);
+
+// Catalogo publico (Fase 1). Dinero en pesos enteros, formato del contrato 6.1.
+export interface Zona {
+  id: string;
+  nombre: string;
+  ciudad: string;
+  departamento: string | null;
+}
+
+export interface Servicio {
+  id: string;
+  nombre: string;
+  descripcion: string;
+}
+
+export interface Precio {
+  id: string;
+  servicio_id: string;
+  duracion_min: number;
+  cantidad_perros: number;
+  dinero: { monto: number; moneda: string };
+}
+
+interface Listado<T> {
+  datos: T[];
+  siguiente_cursor: string | null;
+}
+
+export const getZonas = async (): Promise<Zona[]> =>
+  (await http.get<Listado<Zona>>("/v1/zonas")).data.datos;
+
+export const getServicios = async (): Promise<Servicio[]> =>
+  (await http.get<Listado<Servicio>>("/v1/servicios")).data.datos;
+
+export const getPrecios = async (): Promise<Precio[]> =>
+  (await http.get<Listado<Precio>>("/v1/precios")).data.datos;
+
+const cop = new Intl.NumberFormat("es-CO", {
+  style: "currency",
+  currency: "COP",
+  maximumFractionDigits: 0,
+});
+
+export const formatearCop = (monto: number) => cop.format(monto);

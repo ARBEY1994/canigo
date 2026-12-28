@@ -43,3 +43,53 @@ model Session {
   @@index([user_id])
   @@map("sessions")
 }
+
+// Fase 1 (contrato 4.2, grupo Catalogo): oferta vigente leida por publico y panel.
+// Dinero en pesos enteros (6.1); vigencia por fechas para cambiar tarifas sin borrar historial.
+model Zona {
+  id           String   @id @default(uuid())
+  nombre       String
+  ciudad       String
+  departamento String?
+  activo       Boolean  @default(true)
+  creado_en    DateTime @default(now())
+
+  @@unique([ciudad, nombre])
+  @@map("zonas")
+}
+
+model Servicio {
+  id             String    @id @default(uuid())
+  nombre         String    @unique
+  descripcion    String
+  activo         Boolean   @default(true)
+  vigencia_desde DateTime  @default(now())
+  vigencia_hasta DateTime?
+
+  precios Precio[]
+
+  @@map("servicios")
+}
+
+model Precio {
+  id               String    @id @default(uuid())
+  servicio         Servicio  @relation(fields: [servicio_id], references: [id])
+  servicio_id      String
+  duracion_min     Int
+  cantidad_perros  Int
+  monto            Int
+  vigencia_desde   DateTime  @default(now())
+  vigencia_hasta   DateTime?
+
+  @@unique([servicio_id, duracion_min, cantidad_perros, vigencia_desde])
+  @@map("precios")
+}
+
+// Clave/valor para reglas de negocio cambiables sin desplegar (comision_pct, etc.).
+model Configuracion {
+  clave      String @id
+  valor      String
+  actualizado DateTime @updatedAt
+
+  @@map("configuracion")
+}

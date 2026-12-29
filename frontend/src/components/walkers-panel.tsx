@@ -4,8 +4,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ApiError,
+  cambiarEstadoPaseador,
   createWalker,
-  deleteWalker,
   listWalkers,
   logout,
   updateWalker,
@@ -19,9 +19,11 @@ import { WalkerForm } from "@/components/walker-form";
 import { WalkerTable } from "@/components/walker-table";
 
 const FILTROS = [
-  { id: "todos", label: "Todos" },
-  { id: "activos", label: "Activos" },
-  { id: "inactivos", label: "Inactivos" },
+  { id: "todas", label: "Todas" },
+  { id: "publicada", label: "Publicadas" },
+  { id: "suspendida", label: "Suspendidas" },
+  { id: "retirada", label: "Retiradas" },
+  { id: "pendiente", label: "Pendientes" },
 ] as const;
 
 type Filtro = (typeof FILTROS)[number]["id"];
@@ -37,7 +39,7 @@ export function WalkersPanel() {
   const [walkers, setWalkers] = useState<Walker[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState("");
-  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [filtro, setFiltro] = useState<Filtro>("todas");
   const [editing, setEditing] = useState<Walker | null>(null);
   const [formKey, setFormKey] = useState(0);
   const [busyId, setBusyId] = useState<number | null>(null);
@@ -73,20 +75,27 @@ export function WalkersPanel() {
     return () => clearTimeout(t);
   }, [aviso]);
 
-  const zones = useMemo(
+  const zonas = useMemo(
     () => [...new Set((walkers ?? []).map((w) => w.zona))],
     [walkers],
   );
 
-  const activos = walkers?.filter((w) => w.activo).length ?? 0;
+  const estadoDe = (w: Walker) => w.estado ?? "pendiente";
+  const porEstado = (e: string) => walkers?.filter((w) => estadoDe(w) === e).length ?? 0;
   const total = walkers?.length ?? 0;
-  const conteo = { todos: total, activos, inactivos: total - activos };
+  const conteo: Record<Filtro, number> = {
+    todas: total,
+    publicada: porEstado("publicada"),
+    suspendida: porEstado("suspendida"),
+    retirada: porEstado("retirada"),
+    pendiente: porEstado("pendiente"),
+  };
 
   const filtered = useMemo(() => {
     const q = normalizar(query.trim());
     return (walkers ?? []).filter(
       (w) =>
-        (filtro === "todos" || w.activo === (filtro === "activos")) &&
+        (filtro === "todas" || estadoDe(w) === filtro) &&
         (normalizar(w.nombre).includes(q) || normalizar(w.zona).includes(q)),
     );
   }, [walkers, query, filtro]);
@@ -119,38 +128,21 @@ export function WalkersPanel() {
     return true;
   };
 
-  const handleToggle = async (w: Walker) => {
+  const handleEstado = async (w: Walker, destino: string, motivo?: string) => {
     setBusyId(w.id);
-    const { id, ...input } = w;
     try {
-      await updateWalker(id, { ...input, activo: !w.activo });
-      setAviso({
-        texto: `${w.nombre} ahora está ${w.activo ? "inactivo" : "activo"}.`,
-        error: false,
-      });
+      await cambiarEstadoPaseador(w.id, { estado: destino, motivo });
+      const texto =
+        destino === "publicada"
+          ? `${w.nombre} está publicado en el directorio.`
+          : destino === "suspendida"
+            ? `${w.nombre} quedó suspendido (con motivo y auditoría).`
+            : `${w.nombre} fue retirado del directorio.`;
+      setAviso({ texto, error: false });
       await load();
     } catch {
       setAviso({
         texto: `No pudimos cambiar el estado de ${w.nombre}. Inténtalo de nuevo.`,
-        error: true,
-      });
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleDelete = async (w: Walker) => {
-    setBusyId(w.id);
-    try {
-      await deleteWalker(w.id);
-      setAviso({
-        texto: `${w.nombre} quedó inactivo. Puedes reactivarlo cuando quieras.`,
-        error: false,
-      });
-      await load();
-    } catch {
-      setAviso({
-        texto: `No pudimos eliminar a ${w.nombre}. Inténtalo de nuevo.`,
         error: true,
       });
     } finally {
@@ -192,7 +184,7 @@ export function WalkersPanel() {
             </h1>
             <p className="mt-3 min-h-6 text-gris">
               {walkers &&
-                `${activos} de ${total} ${total === 1 ? "disponible" : "disponibles"} para pasear`}
+                `${porEstado("publicada")} de ${total} ${total === 1 ? "perfil" : "perfiles"} publicado${total === 1 ? "" : "s"}`}
             </p>
           </div>
           {sesion?.rol === "admin" && (
@@ -259,11 +251,10 @@ export function WalkersPanel() {
               onCreate={() => openForm(null)}
               onClearFilters={() => {
                 setQuery("");
-                setFiltro("todos");
+                setFiltro("todas");
               }}
               onEdit={openForm}
-              onToggle={handleToggle}
-              onDelete={handleDelete}
+              onEstado={handleEstado}
             />
           )}
         </section>
@@ -273,7 +264,7 @@ export function WalkersPanel() {
         <WalkerForm
           key={formKey}
           editing={editing}
-          zones={zones}
+          zones={zonas}
           onSubmit={handleSubmit}
           onCancel={() => formDialog.current?.close()}
         />

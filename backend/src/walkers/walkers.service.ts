@@ -34,7 +34,12 @@ export class WalkersService {
 
   async create(body: unknown): Promise<Walker> {
     const input = this.parse(body);
-    return this.prisma.walker.create({ data: input });
+    // Creacion manual del admin = aprobada implicita: nace publicada y con slug.
+    const creado = await this.prisma.walker.create({ data: { ...input, estado: 'publicada' } });
+    return this.prisma.walker.update({
+      where: { id: creado.id },
+      data: { slug: `${slugify(creado.nombre) || 'paseador'}-${creado.id}` },
+    });
   }
 
   async update(id: number, body: unknown): Promise<Walker> {
@@ -65,4 +70,13 @@ export class WalkersService {
       );
     }
   }
+}
+
+function slugify(nombre: string): string {
+  return nombre
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
 }

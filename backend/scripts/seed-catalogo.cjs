@@ -74,6 +74,23 @@ async function main() {
      ON CONFLICT (clave) DO NOTHING`,
   );
 
+  // Plan de suscripcion (decision 28-12): al arrancar, GRATIS para todos mientras
+  // crecemos; los primeros 50 guardan 3 meses demo y luego $10.000/mes.
+  const PLAN = [
+    ['modo_crecimiento', '1'], // 0 = activa cobranza (promo a los 50, el resto paga)
+    ['promo_plazas', '50'],
+    ['promo_dias', '90'],
+    ['mensual_monto', '10000'],
+    ['gratis_dias', '3650'],
+  ];
+  for (const [k, v] of PLAN) {
+    await pool.query(
+      `INSERT INTO configuracion (clave, valor, "actualizado") VALUES ($1,$2,now())
+       ON CONFLICT (clave) DO UPDATE SET valor=$2, "actualizado"=now()`,
+      [k, v],
+    );
+  }
+
   const total = await pool.query('SELECT (SELECT count(*) FROM zonas) AS zonas, (SELECT count(*) FROM precios) AS precios');
   console.log('Catalogo sembrado:', total.rows[0]);
   await pool.end();

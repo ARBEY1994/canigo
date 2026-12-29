@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import type { Walker } from "@/lib/api";
 
 interface Props {
@@ -11,9 +11,7 @@ interface Props {
   onCreate: () => void;
   onClearFilters: () => void;
   onEdit: (w: Walker) => void;
-  onToggle: (w: Walker) => void;
-  onDelete: (w: Walker) => void;
-  /** false = solo lectura (usuario autenticado sin rol admin) */
+  onEstado: (w: Walker, estado: string, motivo?: string) => void;
   puedeEditar?: boolean;
 }
 
@@ -28,6 +26,25 @@ const iniciales = (nombre: string) =>
 const experiencia = (n: number) =>
   n === 0 ? "Sin experiencia" : n === 1 ? "1 año" : `${n} años`;
 
+const CHIP: Record<string, string> = {
+  pendiente: "bg-linea/70 text-gris",
+  publicada: "bg-pelota text-tinta",
+  suspendida: "bg-error-suave text-error",
+  retirada: "bg-tinta text-white",
+};
+const LABEL: Record<string, string> = {
+  pendiente: "Pendiente",
+  publicada: "Publicada",
+  suspendida: "Suspendida",
+  retirada: "Retirada",
+};
+const ACCION: Record<string, string> = {
+  pendiente: "Publicar",
+  publicada: "Suspender",
+  suspendida: "Reactivar",
+  retirada: "Reactivar",
+};
+
 export function WalkerTable({
   walkers,
   hasAny,
@@ -35,19 +52,13 @@ export function WalkerTable({
   onCreate,
   onClearFilters,
   onEdit,
-  onToggle,
-  onDelete,
+  onEstado,
   puedeEditar = true,
 }: Props) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const [pending, setPending] = useState<Walker | null>(null);
-
-  const handleClose = () => {
-    const dialog = dialogRef.current;
-    if (dialog?.returnValue === "confirm" && pending) onDelete(pending);
-    if (dialog) dialog.returnValue = "";
-    setPending(null);
-  };
+  // Confirmacion con motivo para acciones que sacan al paseador del directorio.
+  const [dialogo, setDialogo] = useState<{ w: Walker; destino: "suspendida" | "retirada" } | null>(null);
+  const [motivo, setMotivo] = useState("");
+  const [errMotivo, setErrMotivo] = useState(false);
 
   if (!walkers) {
     return (
@@ -73,7 +84,7 @@ export function WalkerTable({
         <p className="mt-2 text-gris">
           {hasAny
             ? "Prueba con otro nombre, barrio o estado."
-            : "Registra al primero para empezar a armar el equipo."}
+            : "Cuando alguien se postule en Trabaja con nosotros, aparecerá aquí."}
         </p>
         <button
           type="button"
@@ -85,6 +96,26 @@ export function WalkerTable({
       </div>
     );
   }
+
+  const pulsar = (w: Walker) => {
+    const destino = siguienteEstado(w.estado ?? "pendiente");
+    if (destino === "suspendida" || destino === "retirada") {
+      setMotivo("");
+      setErrMotivo(false);
+      setDialogo({ w, destino });
+    } else {
+      onEstado(w, destino);
+    }
+  };
+
+  const confirmar = () => {
+    if (!motivo.trim()) {
+      setErrMotivo(true);
+      return;
+    }
+    if (dialogo) onEstado(dialogo.w, dialogo.destino, motivo.trim());
+    setDialogo(null);
+  };
 
   return (
     <>
@@ -103,116 +134,171 @@ export function WalkerTable({
             </tr>
           </thead>
           <tbody>
-            {walkers.map((w) => (
-              <tr key={w.id}>
-                <th scope="row" className="celda-ancha">
-                  <span className="flex items-center gap-3 font-semibold">
-                    <span
-                      aria-hidden="true"
-                      className={`grid size-11 flex-none place-items-center rounded-full font-display font-bold ${w.activo ? "bg-pelota" : "bg-linea text-gris"}`}
-                    >
-                      {iniciales(w.nombre)}
+            {walkers.map((w) => {
+              const estado = w.estado ?? "pendiente";
+              const accion = ACCION[estado];
+              return (
+                <tr key={w.id}>
+                  <th scope="row" className="celda-ancha">
+                    <span className="flex items-center gap-3 font-semibold">
+                      <span
+                        aria-hidden="true"
+                        className={`grid size-11 flex-none place-items-center rounded-full font-display font-bold ${estado === "publicada" ? "bg-pelota" : "bg-linea text-gris"}`}
+                      >
+                        {iniciales(w.nombre)}
+                      </span>
+                      <span className="min-w-0 wrap-anywhere">{w.nombre}</span>
                     </span>
-                    <span className="min-w-0 wrap-anywhere">{w.nombre}</span>
-                  </span>
-                </th>
-                <td data-label="Barrio o localidad">{w.zona}</td>
-                <td data-label="Contacto" className="celda-ancha order-1 text-sm">
-                  <a
-                    href={`tel:${w.telefono.replace(/[^\d+]/g, "")}`}
-                    className="block w-fit py-0.5 font-medium tabular-nums hover:text-cobalto hover:underline"
-                  >
-                    {w.telefono}
-                  </a>
-                  <a
-                    href={`mailto:${w.email}`}
-                    className="block w-fit py-0.5 wrap-anywhere text-gris hover:text-cobalto hover:underline"
-                  >
-                    {w.email}
-                  </a>
-                </td>
-                <td data-label="Experiencia">
-                  {experiencia(w.experiencia_anios)}
-                  {w.tiene_auto && (
-                    <span className="block text-sm text-gris">Con carro propio</span>
-                  )}
-                </td>
-                <td className="order-2">
-                  {puedeEditar ? (
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={w.activo}
-                      aria-label={`${w.nombre} disponible para pasear`}
-                      disabled={busyId === w.id}
-                      onClick={() => onToggle(w)}
-                      className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg text-sm font-medium disabled:cursor-wait disabled:opacity-50"
+                  </th>
+                  <td data-label="Barrio o localidad">{w.zona}</td>
+                  <td data-label="Contacto" className="celda-ancha order-1 text-sm">
+                    <a
+                      href={`tel:${w.telefono.replace(/[^\d+]/g, "")}`}
+                      className="block w-fit py-0.5 font-medium tabular-nums hover:text-cobalto hover:underline"
                     >
-                      <span className="interruptor" />
-                      <span className="w-14 text-start">{w.activo ? "Activo" : "Inactivo"}</span>
-                    </button>
-                  ) : (
-                    <span className="text-sm font-medium">
-                      {w.activo ? "Activo" : "Inactivo"}
-                    </span>
-                  )}
-                </td>
-                <td className="order-3">
-                  <div className="flex justify-end">
-                    {puedeEditar && (
-                      <>
-                    <button
-                      type="button"
-                      aria-label={`Editar a ${w.nombre}`}
-                      title="Editar"
-                      disabled={busyId === w.id}
-                      onClick={() => onEdit(w)}
-                      className="btn-icono"
+                      {w.telefono}
+                    </a>
+                    <a
+                      href={`mailto:${w.email}`}
+                      className="block w-fit py-0.5 wrap-anywhere text-gris hover:text-cobalto hover:underline"
                     >
-                      <Icono d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Eliminar a ${w.nombre}`}
-                      title="Eliminar"
-                      disabled={busyId === w.id}
-                      onClick={() => {
-                        setPending(w);
-                        dialogRef.current?.showModal();
-                      }}
-                      className="btn-icono hover:bg-error-suave hover:text-error"
-                    >
-                      <Icono d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" />
-                    </button>
-                      </>
+                      {w.email}
+                    </a>
+                  </td>
+                  <td data-label="Experiencia">
+                    {experiencia(w.experiencia_anios)}
+                    {w.tiene_auto && (
+                      <span className="block text-sm text-gris">Con carro propio</span>
                     )}
-                  </div>
-                </td>
-              </tr>
-            ))}
+                  </td>
+                  <td className="order-2">
+                    <span className={`inline-block rounded-full px-3 py-1 text-sm font-medium ${CHIP[estado]}`}>
+                      {LABEL[estado]}
+                    </span>
+                    {w.motivo_suspension && estado === "suspendida" && (
+                      <span className="mt-1 block max-w-[24ch] text-xs text-gris" title={w.motivo_suspension}>
+                        {w.motivo_suspension}
+                      </span>
+                    )}
+                  </td>
+                  <td className="order-3">
+                    <div className="flex justify-end gap-1">
+                      {puedeEditar && (
+                        <>
+                          <button
+                            type="button"
+                            aria-label={`Editar a ${w.nombre}`}
+                            title="Editar"
+                            disabled={busyId === w.id}
+                            onClick={() => onEdit(w)}
+                            className="btn-icono"
+                          >
+                            <Icono d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />
+                          </button>
+                          {accion && estado !== "retirada" && (
+                            <button
+                              type="button"
+                              disabled={busyId === w.id}
+                              onClick={() => pulsar(w)}
+                              className={`btn min-h-11 px-3 text-sm ${accion === "Suspender" ? "btn-peligro" : "btn-suave"}`}
+                            >
+                              {busyId === w.id ? "..." : accion}
+                            </button>
+                          )}
+                          {estado === "suspendida" && (
+                            <button
+                              type="button"
+                              disabled={busyId === w.id}
+                              onClick={() => {
+                                setMotivo("");
+                                setErrMotivo(false);
+                                setDialogo({ w, destino: "retirada" });
+                              }}
+                              className="btn btn-suave min-h-11 px-3 text-sm"
+                            >
+                              Retirar
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
 
-      <dialog ref={dialogRef} onClose={handleClose} aria-labelledby="delete-title">
-        <h2 id="delete-title" className="font-display text-2xl font-bold text-balance">
-          ¿Desactivar a {pending?.nombre}?
-        </h2>
-        <p className="mt-2 leading-relaxed text-gris">
-          Dejará de aparecer como disponible, pero conservamos su historial por
-          si vuelve a trabajar con nosotros.
-        </p>
-        <form method="dialog" className="mt-6 flex justify-end gap-3">
-          <button autoFocus type="submit" value="cancel" className="btn btn-suave">
-            Cancelar
-          </button>
-          <button type="submit" value="confirm" className="btn btn-peligro">
-            Desactivar
-          </button>
-        </form>
-      </dialog>
+      {dialogo && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="estado-title"
+          className="fixed inset-0 z-50 grid place-items-center bg-tinta/55 p-4"
+          onClick={() => setDialogo(null)}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              confirmar();
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-3xl bg-white p-6"
+          >
+            <h2 id="estado-title" className="font-display text-2xl font-bold text-balance">
+              {dialogo.destino === "suspendida"
+                ? `¿Suspender a ${dialogo.w.nombre}?`
+                : `¿Retirar a ${dialogo.w.nombre}?`}
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-gris">
+              {dialogo.destino === "suspendida"
+                ? "Sale del directorio pero conserva su cuenta y puede reactivarse con el motivo."
+                : "Retiro definitivo. Para volver a aparecer deberia postularse de nuevo."}
+              El motivo queda registrado en la auditoria.
+            </p>
+            <label className="mt-4 block text-sm font-medium" htmlFor="motivo">
+              Motivo (obligatorio)
+            </label>
+            <input
+              id="motivo"
+              autoFocus
+              value={motivo}
+              onChange={(e) => {
+                setMotivo(e.target.value);
+                if (e.target.value.trim()) setErrMotivo(false);
+              }}
+              aria-invalid={errMotivo}
+              className="field-control mt-1.5"
+            />
+            {errMotivo && (
+              <p role="alert" className="mt-2 text-sm font-medium text-error">
+                Escribe un motivo para continuar.
+              </p>
+            )}
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" onClick={() => setDialogo(null)} className="btn btn-suave">
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className={`btn ${dialogo.destino === "suspendida" ? "btn-peligro" : "btn-primario"}`}
+              >
+                {dialogo.destino === "suspendida" ? "Suspender" : "Retirar"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </>
   );
+}
+
+// Accion unica por estado: pendiente->publicar, publicada->suspender,
+// suspendida->reactivar. "retirada" no ofrece accion (repostular).
+function siguienteEstado(estado: string): "publicada" | "suspendida" | "retirada" {
+  if (estado === "publicada") return "suspendida";
+  return "publicada";
 }
 
 function Icono({ d }: { d: string }) {

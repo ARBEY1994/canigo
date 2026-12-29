@@ -9,6 +9,9 @@ export interface Walker {
   experiencia_anios: number;
   tiene_auto: boolean;
   activo: boolean;
+  estado?: string; // pendiente | publicada | suspendida | retirada
+  slug?: string | null;
+  motivo_suspension?: string | null;
 }
 
 export type WalkerInput = Omit<Walker, "id">;
@@ -28,6 +31,7 @@ const http = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000/api",
   withCredentials: true, // envia la cookie de sesion httpOnly
 });
+export { http };
 
 // Un solo punto para normalizar errores: cualquier fallo -> ApiError(status)
 http.interceptors.response.use(
@@ -119,3 +123,73 @@ const cop = new Intl.NumberFormat("es-CO", {
 });
 
 export const formatearCop = (monto: number) => cop.format(monto);
+
+// --- Portal de contacto (contrato v0.5) ---
+
+export interface PaseadorPublico {
+  slug: string;
+  nombre: string;
+  ciudad: string | null;
+  zona: string | null;
+  bio: string | null;
+  foto_url: string | null;
+  experiencia_anios: number;
+  tiene_auto: boolean;
+  tarifa_libre: string | null;
+  max_perros: number;
+  documento_revisado_en: string | null;
+  telefono?: string;
+  email?: string;
+}
+
+export interface PaseadorPage {
+  datos: PaseadorPublico[];
+  siguiente_cursor: string | null;
+}
+
+export type PostulacionPayload = {
+  nombre: string;
+  telefono: string;
+  email: string;
+  ciudad: string;
+  zona: string;
+  experiencia_anios: number;
+  tiene_auto: boolean;
+  bio?: string;
+  documento_tipo: string;
+  documento_numero: string;
+  direccion_notificaciones: string;
+  max_perros: number;
+  tiene_primeros_auxilios: boolean;
+  declara_sin_sanciones: boolean;
+  terminos_aceptados: boolean;
+  terminos_version: string;
+};
+
+export const registrarPaseador = async (correo: string, clave: string) => {
+  const { data } = await http.post<SesionUsuario>("/v1/auth/registro", {
+    correo,
+    clave,
+    rol: "paseador",
+  });
+  return data;
+};
+
+export const postular = (payload: PostulacionPayload) =>
+  http.post("/v1/postulaciones", payload).then((r) => r.data);
+
+export const listarPaseadores = async (params: {
+  ciudad?: string;
+  q?: string;
+}): Promise<PaseadorPublico[]> =>
+  (await http.get<PaseadorPage>("/v1/paseadores", { params })).data.datos;
+
+export const getPostulacionesAdmin = async (estado?: string) =>
+  (await http.get("/v1/admin/postulaciones", { params: { estado } })).data;
+
+export const cambiarPostulacion = (id: string, body: { estado?: string; motivo_rechazo?: string; notas_admin?: string }) =>
+  http.patch(`/v1/admin/postulaciones/${id}`, body).then((r) => r.data);
+
+// Ciclo de vida del perfil (reemplaza el viejo toggle "activo").
+export const cambiarEstadoPaseador = (id: number, body: { estado: string; motivo?: string }) =>
+  http.patch(`/v1/admin/paseadores/${id}`, body).then((r) => r.data);

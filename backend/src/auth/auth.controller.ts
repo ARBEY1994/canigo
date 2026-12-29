@@ -47,7 +47,9 @@ export class AuthController {
   @HttpCode(201)
   async registro(@Body() body: any, @Res({ passthrough: true }) res: Response) {
     const { correo, clave } = credenciales(body);
-    const usuario = await this.auth.registrar(correo, clave);
+    // v0.5: el paseador crea SU cuenta; admin no se autorregistra.
+    const rol = body?.rol === 'paseador' ? 'paseador' : 'dueno';
+    const usuario = await this.auth.registrar(correo, clave, rol);
     const sesionId = await this.auth.login(correo, clave);
     res.cookie(COOKIE_SESION, sesionId, opcionesCookie());
     return usuario;

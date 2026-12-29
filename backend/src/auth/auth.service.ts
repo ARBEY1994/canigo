@@ -15,11 +15,11 @@ const DURACION_SESION = 14 * DIA_MS;
 export class AuthService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async registrar(correo: string, clave: string) {
+  async registrar(correo: string, clave: string, rol: 'dueno' | 'paseador' = 'dueno') {
     const password_hash = await hash(clave);
     try {
       const user = await this.prisma.user.create({
-        data: { correo, password_hash, rol: 'dueno' },
+        data: { correo, password_hash, rol },
       });
       return { id: user.id, correo: user.correo, rol: user.rol };
     } catch (e: any) {

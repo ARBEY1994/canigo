@@ -17,6 +17,29 @@ model Walker {
   tiene_auto        Boolean @default(false)
   activo            Boolean @default(true)
 
+  // Portal de contacto (contrato v0.5). Tarifas y perfiles los pone cada paseador;
+  // nunca custody de dinero ni de perros.
+  user_id                 String?   @unique
+  slug                    String?   @unique
+  estado                  String    @default("pendiente") // pendiente | publicada | suspendida | retirada
+  ciudad                  String?
+  bio                     String?
+  foto_url                String?
+  tarifa_libre            String? // texto/números definidos por el paseador (B-32)
+  max_perros              Int       @default(8) // tope duro Ley Kiara (declarativo)
+  documento_tipo          String? // C.C. | C.E. | T.I. | PASAPORTE (registro art. 53)
+  documento_numero        String?
+  direccion_notificaciones String?
+  documento_revisado_en   DateTime? // "Documento revisado el X", nunca "verificado" a secas
+  motivo_suspension       String?
+
+  // Suscripcion (contrato v0.5 B-33). La pasarela llega despues; por ahora el
+  // plan controla quien aparece: demo (promo) o mensual, con fecha de vencimiento.
+  plan_tipo   String    @default("demo") // demo (promo 3m) | gratis (crecimiento) | mensual
+  plan_desde  DateTime?
+  plan_hasta  DateTime? // null = sin cobertura (no aparece en el directorio)
+  cupo_usado  Boolean   @default(false) // consume uno de los cupos promocionales
+
   @@map("walkers")
 }
 
@@ -92,4 +115,70 @@ model Configuracion {
   actualizado DateTime @updatedAt
 
   @@map("configuracion")
+}
+
+// B-05: postulación del paseador (el sistema la crea; el admin solo gestiona).
+// Flujo: recibida -> en_revision -> entrevista -> aprobada | rechazada (contrato v0.5 3.3).
+// Al aprobar nace el walker y queda ligado el usuario que creó él mismo.
+model Postulacion {
+  id                   String    @id @default(uuid())
+  user_id              String
+  nombre               String
+  telefono             String
+  email                String
+  ciudad               String
+  zona                 String
+  experiencia_anios    Int       @default(0)
+  tiene_auto           Boolean   @default(false)
+  bio                  String?
+  // Registro de oferentes (art. 53 Ley 1480): minimo para publicar.
+  documento_tipo       String
+  documento_numero     String
+  direccion_notificaciones String
+  // Recomendados Ley Kiara (declaraciones; documentos suben despues con storage).
+  max_perros           Int       @default(8)
+  tiene_primeros_auxilios Boolean @default(false)
+  declara_sin_sanciones   Boolean @default(false)
+  estado               String    @default("recibida")
+  notas_admin          String?
+  motivo_rechazo       String?
+  // B-18: consentimiento registrado con version, fecha y hora.
+  terminos_version     String
+  terminos_aceptado_en DateTime  @default(now())
+  walker_id            Int?
+  creada_en            DateTime  @default(now())
+  actualizada_en       DateTime  @updatedAt
+
+  @@index([estado])
+  @@index([user_id])
+  @@map("postulaciones")
+}
+
+// B-35: buzon de reportes de duenos (visitantes, sin cuenta).
+model Reporte {
+  id                 String   @id @default(uuid())
+  walker_id          Int
+  nombre_reportante  String?
+  correo_reportante  String?
+  mensaje            String
+  estado             String   @default("abierto") // abierto | cerrado
+  resultado          String?
+  creada_en          DateTime @default(now())
+
+  @@index([walker_id])
+  @@index([estado])
+  @@map("reportes")
+}
+
+// B-20: trazabilidad de acciones administrativas.
+model AuditLog {
+  id             String   @id @default(uuid())
+  actor_user_id  String?
+  accion         String // postulacion.aprobada, paseador.suspendido, ...
+  objetivo       String // tipo:id
+  detalle        Json?
+  creada_en      DateTime @default(now())
+
+  @@index([objetivo])
+  @@map("audit_logs")
 }

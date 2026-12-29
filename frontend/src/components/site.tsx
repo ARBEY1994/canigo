@@ -2,9 +2,9 @@ import Link from "next/link";
 import { Logo } from "@/components/logo";
 
 export const NAV_SITIO = [
-  { href: "/paseos", label: "Paseos" },
-  { href: "/precios", label: "Precios" },
+  { href: "/paseadores", label: "Paseadores" },
   { href: "/cobertura", label: "Cobertura" },
+  { href: "/trabaja-con-nosotros", label: "Trabaja con nosotros" },
 ];
 
 /** Encabezado de las paginas publicas, con la misma barra del inicio. */

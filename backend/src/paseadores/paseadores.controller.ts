@@ -1,0 +1,94 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { Roles, SesionGuard, Usuario } from '../auth/auth.guard';
+import type { SesionUsuario } from '../auth/auth.tipos';
+import { PaseadoresService } from './paseadores.service';
+
+@Controller('v1')
+export class PaseadoresController {
+  constructor(private readonly service: PaseadoresService) {}
+
+  // ---- Directorio publico (F-41/F-42): sin sesion, solo perfiles publicados ----
+
+  @Get('paseadores')
+  listado(
+    @Query('ciudad') ciudad?: string,
+    @Query('q') q?: string,
+    @Query('limite') limite?: string,
+    @Query('cursor') cursor?: string,
+  ) {
+    return this.service.listado({ ciudad, q, limite, cursor });
+  }
+
+  @Get('paseadores/:slug')
+  perfil(
+    @Param('slug') slug: string,
+    @Query('muestra_contacto') muestraContacto?: string,
+  ) {
+    return this.service.perfil(slug, muestraContacto === 'si');
+  }
+
+  // B-35: el dueño-visitante reporta sin tener cuenta.
+  @Post('reportes')
+  @HttpCode(201)
+  reportar(@Body() body: Record<string, unknown>) {
+    return this.service.reportar(body);
+  }
+
+  // ---- Area del paseador (F-44) ----
+
+  @Get('paseador/perfil')
+  @UseGuards(SesionGuard)
+  @Roles('paseador')
+  miPerfil(@Usuario() u: SesionUsuario) {
+    return this.service.miPerfil(u);
+  }
+
+  @Patch('paseador/perfil')
+  @UseGuards(SesionGuard)
+  @Roles('paseador')
+  actualizar(@Usuario() u: SesionUsuario, @Body() body: Record<string, unknown>) {
+    return this.service.actualizarPerfil(u, body);
+  }
+
+  // ---- Administracion (F-45) ----
+
+  @Patch('admin/paseadores/:id')
+  @UseGuards(SesionGuard)
+  @Roles('admin')
+  cambiarEstado(
+    @Usuario() admin: SesionUsuario,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: { estado?: string; motivo?: string },
+  ) {
+    return this.service.cambiarEstadoPaseador(admin, id, body);
+  }
+
+  @Get('admin/reportes')
+  @UseGuards(SesionGuard)
+  @Roles('admin')
+  reportes(@Query('estado') estado?: string) {
+    return this.service.listarReportes('', estado);
+  }
+
+  @Patch('admin/reportes/:id')
+  @UseGuards(SesionGuard)
+  @Roles('admin')
+  cerrarReporte(
+    @Usuario() admin: SesionUsuario,
+    @Param('id') id: string,
+    @Body() body: { resultado?: string },
+  ) {
+    return this.service.cerrarReporte(admin, id, body?.resultado ?? '');
+  }
+}

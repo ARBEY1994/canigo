@@ -3,30 +3,30 @@ import { Logo } from "@/components/logo";
 import { NAV_SITIO } from "@/components/site";
 import {
   BarrioFondo,
-  EjemploPaseo,
-  EjemploReporte,
-  EjemploReserva,
+  EjemploAcuerdan,
+  EjemploBusca,
+  EjemploContacta,
 } from "@/components/home-ilustraciones";
 import { Salchicha } from "@/components/salchicha";
 
 const PASOS = [
   {
-    titulo: "Reserva",
-    Ejemplo: EjemploReserva,
+    titulo: "Busca",
+    Ejemplo: EjemploBusca,
     texto:
-      "Eliges el día, la hora y el paseador. Ves el precio total y la política de cancelación antes de pagar.",
+      "Filtra por tu ciudad o barrio y mira perfiles reales: experiencia, tarifas que pone cada paseador y hasta cuántos perros lleva.",
   },
   {
-    titulo: "Paseo",
-    Ejemplo: EjemploPaseo,
+    titulo: "Contacta",
+    Ejemplo: EjemploContacta,
     texto:
-      "Tu paseador recoge al perro y comparte el recorrido. Tú lo sigues en el mapa, con la hora de la última ubicación.",
+      "Del perfil vas directo a su teléfono o correo. CaniGo muestra la fecha en que revisó su documento, nada más.",
   },
   {
-    titulo: "Reporte",
-    Ejemplo: EjemploReporte,
+    titulo: "Acuerdan",
+    Ejemplo: EjemploAcuerdan,
     texto:
-      "Al terminar recibes la ruta, las fotos y las novedades. Después calificas el paseo.",
+      "Tarifas, horarios y pago se arreglan entre tú y el paseador, con contrato directo. La plataforma no cobra los paseos.",
   },
 ];
 
@@ -69,12 +69,12 @@ export default function Home() {
               <span className="block">dueños tranquilos.</span>
             </h1>
             <p className="mt-7 max-w-[44ch] text-lg leading-relaxed text-pretty sm:text-xl sm:leading-relaxed">
-              CaniGo te conectará con paseadores de tu barrio y te mostrará por
-              dónde va tu perro. Muy pronto en Colombia.
+              CaniGo conecta dueños de perros con paseadores independientes de
+              su barrio en Colombia. Muy pronto.
             </p>
-            <a href="#paseo" className="btn btn-pelota mt-7">
-              Mira cómo será un paseo
-            </a>
+            <Link href="/paseadores" className="btn btn-pelota mt-7">
+              Ver paseadores
+            </Link>
           </div>
 
           <div className="relative mt-14 pr-5 pl-5 sm:mt-16 sm:pr-[6vw] sm:pl-[10vw]">
@@ -97,7 +97,7 @@ export default function Home() {
             De tu puerta al parque, y de vuelta
           </h2>
           <p className="mt-5 max-w-[48ch] text-lg leading-relaxed text-gris">
-            Así será un paseo con CaniGo. Las pantallas son ejemplos.
+            Así funciona CaniGo. Los perfiles ilustrados son ejemplos.
           </p>
 
           <ol className="mt-14 sm:mt-20">
@@ -139,10 +139,16 @@ export default function Home() {
               ¿Paseas perros en tu barrio?
             </h2>
             <p className="max-w-[48ch] text-lg leading-relaxed">
-              Podrás postularte aquí mismo, definir tus zonas y horarios, y
-              aceptar los paseos que te sirvan. Las postulaciones abrirán antes
-              del lanzamiento.
+              Publica tu perfil con tus tarifas y tu zona, y recibe el contacto
+              de dueños de tu barrio. Para arrancar, publicar es gratis para
+              todos; los 50 primeros tendrán 3 meses de ventaja antes del cobro
+              mensual.
             </p>
+          </div>
+          <div className="mx-auto mt-8 w-full max-w-6xl px-5 sm:px-8">
+            <Link href="/trabaja-con-nosotros" className="btn btn-primario">
+              Postularme como paseador
+            </Link>
           </div>
           <div className="mx-auto mt-14 flex w-full max-w-7xl items-end gap-3 px-5 sm:mt-20 sm:gap-8 sm:px-8">
             <Salchicha className="pelaje-cobalto h-16 flex-[3] sm:h-28 lg:h-40" />

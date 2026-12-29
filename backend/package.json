@@ -9,7 +9,9 @@
     "prisma": "prisma",
     "test": "jest --forceExit",
     "seed:catalogo": "node scripts/seed-catalogo.cjs",
-    "seed:cobertura": "node scripts/seed-cobertura-nacional.cjs"
+    "seed:cobertura": "node scripts/seed-cobertura-nacional.cjs",
+    "backfill:perfiles": "node scripts/backfill-perfiles.cjs",
+    "backfill:plan": "node scripts/backfill-plan.cjs"
   },
   "dependencies": {
     "@nestjs/common": "^11.1.3",
@@ -19,6 +21,7 @@
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
     "dotenv": "^18.0.10",
+    "nodemailer": "^11.4.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2"
   },

@@ -1,5 +1,32 @@
 # PROGRESO — canigo
 
+## ⚠️ PIVOTE 28-12: de mercado con comisión a PORTAL DE CONTACTO
+Nuevo modelo en CONTRATO.md v0.5 + ENFOQUE-LEGAL.md: mensualidad del paseador por publicar; el dueño contacta y paga directo al paseador; la plataforma NO cobra paseos, NO asigna, NO custodia perros, NO guarda GPS.
+- **Se conserva:** auth/roles, zonas nacionales (mapa de cobertura), panel admin base, rediseño visual, salchichas, `/v1/zonas`.
+- **Se retira/reescribe:** catálogo central de precios (`servicios`, `precios`, `comision_pct` deprecados), páginas `/precios` y `/paseos` y el copy de "Reserva→Paseo→Reporte" del home (prometen cobro y GPS de la plataforma).
+
+### Fase 1 v0.5 — Directorio (28-12): DONE ✅
+- Migración `directorio_fase1`: `walkers` +campos (user_id, slug, estado, ciudad, bio, tarifa_libre, max_perros≤8, documento_*), y tablas `postulaciones`, `reportes`, `audit_logs`.
+- Backend: registro con `rol=paseador`; `POST /v1/postulaciones` (sesión, validación Kiara + consentimiento B-18, anti-spam 409); admin `GET/PATCH /v1/admin/postulaciones` (máquina de estados recibida→en_revision→entrevista→aprobada/rechazada); aprobar crea walker `publicada` en transacción + promociona rol + audita (B-20).
+- Directorio público: `GET /v1/paseadores` (solo publicadas, sin contacto) y `/v1/paseadores/:slug` (`?muestra_contacto=si` revela teléfono/correo tras el aviso F-42). Área paseador `GET/PATCH /v1/paseador/perfil`. `POST /v1/reportes` público. Admin `PATCH /v1/admin/paseadores/:id` (suspender/retirar con motivo) y `GET/PATCH /v1/admin/reportes`.
+- Frontend: `/trabaja-con-nosotros` (F-43, 2 pasos: cuenta + datos), `/paseadores` (F-41, filtro ciudad/nombre), `/paseadores/[slug]` (F-42 con `ContactoReveal`), `/admin/postulaciones` (F-27). `instant=false` en la ruta por slug (Cache Components).
+- Limpieza: borradas `/precios` y `/paseos`; home reescrito a Busca→Contacta→Acuerdan con ilustraciones nuevas; CSS muerto de la ruta GPS eliminado.
+- Verde: backend 21/21 (suite nueva `directorio.e2e-spec`), frontend build + lint limpios.
+- **Pendiente:** suscripción mensual (Fase 2: pasarela + ocultar por vencimiento), subida de documentos (necesita proveedor S3/R2), correo transaccional, y el registro SIC exportable (Fase 3).
+
+### 28-12 (final): aprobacion MANUAL + plan de suscripcion (decisiones del usuario)
+- Revertida la autopublicacion: `POST /v1/postulaciones` deja `recibida` y **notifica por correo** a `NOTIFICA_EMAIL` (arbey221@gmail.com). El usuario revisa y aprueba en `/admin/postulaciones`.
+- `NotificarService` (nodemailer) via SMTP de `.env`. Sin credenciales SMTP el correo se OMITE con un log y el flujo sigue (probado: postular → `recibida`, sin `walker_id`, aviso loggeado en stderr).
+- **Plan (migracion `plan_suscripcion`)**: `walkers` +`plan_tipo/plan_desde/plan_hasta/cupo_usado`. Al aprobar, `PlanService.reservar`: los primeros `promo_plazas` (50) quedan `demo` (3 meses y luego pago); el resto, en **modo crecimiento** queda `gratis` (visible, sin cobro) mientras ganamos usuarios. Con `modo_crecimiento=0` el que no tiene cupo pasa a `mensual` y no aparece hasta pagar.
+- Claves en `configuracion` (seed): `modo_crecimiento=1`, `promo_plazas=50`, `promo_dias=90`, `mensual_monto=10000`, `gratis_dias=3650`.
+- **Gating**: `GET /v1/paseadores` y `/v1/paseadores/:slug` exigen `plan_hasta` futura; vencido/sin pagar = oculto (404). Test e2e cubre promo + ocultar al vencer.
+- Wording de vuelta a "Documento **revisado** el X" (hay revisor humano otra vez). `npm run backfill:plan` dio demo a los 3 perfiles previos (quedan 47 cupos).
+- Panel `/admin/paseadores` con ciclo de vida (Publicar/Suspender/Reactivar/Retirar + motivo y auditoria); toggle `activo` fuera de la UI.
+- Verde: 23/23 backend, build+lint front limpios. **Para que salgan los correos reales**: rellenar `SMTP_HOST/USER/PASS` en `backend/.env` (ej. Gmail con "contrasena de app", o SMTP de Resend/Brevo). Falta la pasarela de pago (Fase 2) y el cron que marque `vencida`.
+
+### Fase 1 del CONTRATO v0.4 (catálogo/cobertura, 28-12): hecho pero en parte deprecado
+- **Siguiente corte (Fase 1 — Directorio):** migrar `postulaciones` (schema ya agregado, sin migrar), registro del paseador con clave propia, perfil público con tarifas propias, `/trabaja-con-nosotros` (F-43), búsqueda por municipio sobre el mapa existente, legales con placeholders (razón social/NIT pendientes) y el aviso visible del §7.
+
 ## Fase 1 del CONTRATO (28-12): en curso — catálogo y cobertura nacional hechos
 Decisiones del usuario: **cobertura a nivel nacional** (decisión #1: todos los municipios de Colombia, mapa de cobertura, no lista de Bogotá) y **comisión baja al arranque** (decisión #2: 10 % en `configuracion.comision_pct`, editable en BD).
 

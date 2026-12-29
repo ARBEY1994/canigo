@@ -1,6 +1,8 @@
 import { Controller, Get, Module } from '@nestjs/common';
 import { AuthModule } from './auth/auth.module';
 import { CatalogoModule } from './catalogo/catalogo.module';
+import { PaseadoresModule } from './paseadores/paseadores.module';
+import { PostulacionesModule } from './postulaciones/postulaciones.module';
 import { PrismaModule } from './prisma.module';
 import { WalkersModule } from './walkers/walkers.module';
 
@@ -13,7 +15,7 @@ export class AppController {
 }
 
 @Module({
-  imports: [PrismaModule, AuthModule, WalkersModule, CatalogoModule],
+  imports: [PrismaModule, AuthModule, WalkersModule, CatalogoModule, PostulacionesModule, PaseadoresModule],
   controllers: [AppController],
 })
 export class AppModule {}

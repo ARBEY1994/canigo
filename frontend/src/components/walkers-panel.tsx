@@ -6,6 +6,7 @@ import {
   ApiError,
   cambiarEstadoPaseador,
   createWalker,
+  descargarRegistroSic,
   listWalkers,
   logout,
   updateWalker,
@@ -43,6 +44,7 @@ export function WalkersPanel() {
   const [editing, setEditing] = useState<Walker | null>(null);
   const [formKey, setFormKey] = useState(0);
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [sicBusy, setSicBusy] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const formDialog = useRef<HTMLDialogElement>(null);
 
@@ -128,6 +130,18 @@ export function WalkersPanel() {
     return true;
   };
 
+  const handleSic = async () => {
+    setSicBusy(true);
+    try {
+      await descargarRegistroSic();
+      setAviso({ texto: "Registro de oferentes descargado (la descarga quedó auditada).", error: false });
+    } catch {
+      setAviso({ texto: "No pudimos descargar el registro SIC. Inténtalo de nuevo.", error: true });
+    } finally {
+      setSicBusy(false);
+    }
+  };
+
   const handleEstado = async (w: Walker, destino: string, motivo?: string) => {
     setBusyId(w.id);
     try {
@@ -188,12 +202,26 @@ export function WalkersPanel() {
             </p>
           </div>
           {sesion?.rol === "admin" && (
-            <button type="button" onClick={() => openForm(null)} className="btn btn-primario">
-              <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
-                <path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" />
-              </svg>
-              Registrar paseador
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => void handleSic()}
+                disabled={sicBusy}
+                title="Registro de oferentes (art. 53, Ley 1480) para la SIC"
+                className="btn btn-suave"
+              >
+                <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
+                  <path d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 16h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                </svg>
+                Registro SIC (CSV)
+              </button>
+              <button type="button" onClick={() => openForm(null)} className="btn btn-primario">
+                <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
+                  <path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" />
+                </svg>
+                Registrar paseador
+              </button>
+            </div>
           )}
         </div>
 

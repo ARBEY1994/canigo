@@ -184,4 +184,53 @@ export class PaseadoresService {
     });
     return this.prisma.reporte.update({ where: { id }, data: { estado: 'cerrado', resultado: nota } });
   }
+
+  // B-31: registro de oferentes (art. 53, Ley 1480) en CSV para la SIC o un
+  // reclamante. Solo datos declarados (jamas imagenes); la descarga se audita (B-20).
+  async exportarRegistroSic(admin: SesionUsuario) {
+    const walkers = await this.prisma.walker.findMany({ orderBy: { id: 'asc' } });
+    const columnas = [
+      'nombre',
+      'documento_tipo',
+      'documento_numero',
+      'direccion_notificaciones',
+      'telefono',
+      'correo',
+      'ciudad',
+      'zona',
+      'estado',
+      'documento_revisado_en',
+    ];
+    // Excel es-CO: separador ;, CRLF y BOM; comillas dobles dentro del campo.
+    const celda = (v: string) => (/[";\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+    const fecha = (d: Date | null) => (d ? new Date(d).toISOString().slice(0, 10) : '');
+    const filas = walkers.map((w) =>
+      [
+        w.nombre,
+        w.documento_tipo ?? '',
+        w.documento_numero ?? '',
+        w.direccion_notificaciones ?? '',
+        w.telefono,
+        w.email,
+        w.ciudad ?? '',
+        w.zona,
+        w.estado,
+        fecha(w.documento_revisado_en),
+      ]
+        .map(celda)
+        .join(';'),
+    );
+    await this.prisma.auditLog.create({
+      data: {
+        actor_user_id: admin.id,
+        accion: 'registro_sic.exportado',
+        objetivo: 'registro:ofertentes',
+        detalle: { filas: walkers.length },
+      },
+    });
+    return {
+      cuerpo: `\uFEFF${[columnas.join(';'), ...filas].join('\r\n')}\r\n`,
+      nombre_archivo: `registro-ofertentes-${new Date().toISOString().slice(0, 10)}.csv`,
+    };
+  }
 }

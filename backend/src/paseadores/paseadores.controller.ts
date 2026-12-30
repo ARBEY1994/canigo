@@ -8,8 +8,10 @@ import {
   Patch,
   Post,
   Query,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { Roles, SesionGuard, Usuario } from '../auth/auth.guard';
 import type { SesionUsuario } from '../auth/auth.tipos';
 import { PaseadoresService } from './paseadores.service';
@@ -90,5 +92,16 @@ export class PaseadoresController {
     @Body() body: { resultado?: string },
   ) {
     return this.service.cerrarReporte(admin, id, body?.resultado ?? '');
+  }
+
+  // B-31: descarga del registro de oferentes para la SIC (auditada).
+  @Get('admin/registro-sic.csv')
+  @UseGuards(SesionGuard)
+  @Roles('admin')
+  async registroSic(@Usuario() admin: SesionUsuario, @Res({ passthrough: true }) res: Response) {
+    const { cuerpo, nombre_archivo } = await this.service.exportarRegistroSic(admin);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${nombre_archivo}"`);
+    return cuerpo;
   }
 }

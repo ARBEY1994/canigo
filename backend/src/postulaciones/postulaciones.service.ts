@@ -10,7 +10,7 @@ import { NotificarService } from '../notificar/notificar.service';
 import type { SesionUsuario } from '../auth/auth.tipos';
 
 // ENFOQUE-LEGAL 4: datos minimos del oferente (art. 53) + declaraciones Kiara.
-const DOCUMENTOS = ['C.C.', 'C.E.', 'T.I.', 'PASAPORTE'];
+const DOCUMENTOS = ['C.C.', 'C.E.', 'PASAPORTE'];
 const ESTADOS = ['recibida', 'en_revision', 'entrevista', 'aprobada', 'rechazada'];
 const TRANSICIONES: Record<string, string[]> = {
   recibida: ['en_revision', 'rechazada', 'aprobada'],

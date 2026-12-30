@@ -9,7 +9,7 @@ import {
   type PostulacionPayload,
 } from "@/lib/api";
 
-const DOCS = ["C.C.", "C.E.", "T.I.", "PASAPORTE"];
+const DOCS = ["C.C.", "C.E.", "PASAPORTE"];
 const AVISO =
   "CaniGo conecta dueños con paseadores independientes. No presta ni cobra los paseos: acuerdas las condiciones y te pagan directamente. Publicar tu perfil requiere suscripción mensual (disponible muy pronto).";
 

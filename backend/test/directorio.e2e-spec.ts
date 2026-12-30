@@ -88,6 +88,12 @@ describe('Directorio de paseadores (F-41..F-45)', () => {
       .post('/api/v1/postulaciones')
       .send({ ...postulacionBase('x@test.com'), max_perros: 9 });
     expect(nuevePerros.status).toBe(400);
+
+    // Solo mayores de edad: T.I. (documento de menor) no se acepta.
+    const menor = await paseador
+      .post('/api/v1/postulaciones')
+      .send({ ...postulacionBase('x@test.com'), documento_tipo: 'T.I.', documento_numero: '1012345678' });
+    expect(menor.status).toBe(400);
   });
 
   it('postular deja la solicitud RECIBIDA (aprobacion manual); duplicar -> 409', async () => {
@@ -313,5 +319,33 @@ describe('Directorio de paseadores (F-41..F-45)', () => {
     expect(auditoria.map((a) => a.accion)).toEqual(
       expect.arrayContaining(['paseador.suspendida', 'paseador.publicada']),
     );
+  });
+
+  it('registro SIC: CSV solo admin, con datos del art. 53 y descarga auditada (B-31)', async () => {
+    const anonimo = await request(http()).get('/api/v1/admin/registro-sic.csv');
+    expect(anonimo.status).toBe(401);
+    const noAdmin = await paseador.get('/api/v1/admin/registro-sic.csv');
+    expect(noAdmin.status).toBe(403);
+
+    const res = await admin.get('/api/v1/admin/registro-sic.csv');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('text/csv');
+    expect(res.headers['content-disposition']).toMatch(/registro-ofertentes-\d{4}-\d{2}-\d{2}\.csv/);
+    expect(res.text.startsWith('\uFEFF')).toBe(true); // BOM para Excel
+    const lineas = res.text.slice(1).trim().split('\r\n');
+    expect(lineas[0]).toBe(
+      'nombre;documento_tipo;documento_numero;direccion_notificaciones;telefono;correo;ciudad;zona;estado;documento_revisado_en',
+    );
+    const ana = lineas.find((l: string) => l.startsWith('Ana Perrez;'));
+    expect(ana).toBeTruthy();
+    expect(ana).toContain('1023456789');
+    expect(ana).toContain('Calle 60 #12-34');
+    expect(ana).toContain(';3001112233;');
+
+    const auditoria = await prisma.auditLog.findMany({
+      where: { accion: 'registro_sic.exportado' },
+    });
+    expect(auditoria.length).toBeGreaterThan(0);
+    expect(auditoria[0].actor_user_id).toBeTruthy();
   });
 });

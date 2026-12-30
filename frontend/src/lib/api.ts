@@ -193,3 +193,19 @@ export const cambiarPostulacion = (id: string, body: { estado?: string; motivo_r
 // Ciclo de vida del perfil (reemplaza el viejo toggle "activo").
 export const cambiarEstadoPaseador = (id: number, body: { estado: string; motivo?: string }) =>
   http.patch(`/v1/admin/paseadores/${id}`, body).then((r) => r.data);
+
+// B-31: descarga el registro de oferentes (art. 53) en CSV; la auditoria la hace el backend.
+export const descargarRegistroSic = async () => {
+  const res = await http.get<Blob>("/v1/admin/registro-sic.csv", { responseType: "blob" });
+  const nombre =
+    /filename="([^"]+)"/.exec(res.headers["content-disposition"] ?? "")?.[1] ??
+    "registro-ofertentes.csv";
+  const url = URL.createObjectURL(res.data);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nombre;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+};

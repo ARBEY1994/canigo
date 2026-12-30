@@ -2,6 +2,13 @@
 
 ## ⚠️ PIVOTE 28-12: de mercado con comisión a PORTAL DE CONTACTO
 Nuevo modelo en CONTRATO.md v0.5 + ENFOQUE-LEGAL.md: mensualidad del paseador por publicar; el dueño contacta y paga directo al paseador; la plataforma NO cobra paseos, NO asigna, NO custodia perros, NO guarda GPS.
+
+### 30-12: reorden del plan (decisiones del usuario) — CONTRATO v0.6
+- **NO se suben documentos de identidad.** La copia de la cédula trae huellas → dato biométrico/sensible (Ley 1581 art. 5 + Decreto 1377/2013), y el registro del art. 53 solo exige los datos. Se retira `POST /archivos/firma`, `walker_documents` y el requirement S3/R2; del documento solo quedan `documento_tipo`/`documento_numero` como texto. Decisión #4 del contrato cerrada.
+- **Pasarela al final.** El arranque es gratis para todos (`modo_crecimiento=1`, ya implementado: los nuevos nacen `gratis` y visibles). Fase 2 queda reducida al cron de vencimientos + recibos, y se activa solo cuando se decida cobrar. B-12 pasa a F3.
+- **Nuevo orden de prioridades:** 1) exportación CSV del registro SIC (B-31), 2) SMTP de producción en `backend/.env` para los correos de postulación, 3) SAS/razón social/NIT para los legales (decisión #3), 4) push a GitHub + CI, 5) lo demás (cron/pasarela) al final.
+- **Hecho 30-12:** fuera **T.I.** de los documentos válidos (backend `postulaciones.service.ts` + select del form): solo mayores de edad, con test e2e que la rechaza (400).
+- **Hecho 30-12:** **B-31 registro SIC.** `GET /api/v1/admin/registro-sic.csv` (solo admin): CSV con `;`, BOM y CRLF (Excel es-CO) con nombre, documento tipo/número, dirección de notificaciones, teléfono, correo, ciudad, zona, estado y fecha de revisión — de TODOS los walkers (suspendidas/retiradas también son oferentes con relación). Cada descarga queda auditada (`registro_sic.exportado` + conteo). Botón "Registro SIC (CSV)" en `/admin/paseadores`. Test e2e: 401/403, cabeceras, BOM, columnas del art. 53, auditoría. Verde: backend 25/25, build+lint front limpios.
 - **Se conserva:** auth/roles, zonas nacionales (mapa de cobertura), panel admin base, rediseño visual, salchichas, `/v1/zonas`.
 - **Se retira/reescribe:** catálogo central de precios (`servicios`, `precios`, `comision_pct` deprecados), páginas `/precios` y `/paseos` y el copy de "Reserva→Paseo→Reporte" del home (prometen cobro y GPS de la plataforma).
 

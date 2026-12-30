@@ -27,7 +27,7 @@ model Walker {
   foto_url                String?
   tarifa_libre            String? // texto/números definidos por el paseador (B-32)
   max_perros              Int       @default(8) // tope duro Ley Kiara (declarativo)
-  documento_tipo          String? // C.C. | C.E. | T.I. | PASAPORTE (registro art. 53)
+  documento_tipo          String? // C.C. | C.E. | PASAPORTE (registro art. 53; T.I. excluida: solo mayores de edad)
   documento_numero        String?
   direccion_notificaciones String?
   documento_revisado_en   DateTime? // "Documento revisado el X", nunca "verificado" a secas

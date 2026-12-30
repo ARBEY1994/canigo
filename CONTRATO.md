@@ -95,7 +95,7 @@ postulación ──> recibida ──(admin revisa datos de identidad)──> apr
 | **F-41** | Directorio | Búsqueda por ciudad/zona del mapa existente, tarjetas con foto, zona, rango de tarifas del paseador | MVP |
 | **F-42** | Perfil público | Bio, zonas, tarifas propias, certificaciones ("Documento revisado el X"), aviso visible §7 ENFOQUE-LEGAL, contacto tras aceptar el aviso | MVP |
 | **F-43** | Trabaja con nosotros | Requisitos legales resumidos + postulación por pasos; la suscripción se activa al aprobar | MVP |
-| **F-44** | Área del paseador | Su perfil, sus datos, estado de suscripción, pagar/cancelar (cuando llegue la pasarela) | MVP |
+| **F-44** | Área del paseador (`/paseador`) | Ver y **editar** su perfil (ciudad, zona, contacto, tarifa libre, bio, foto por enlace, auto, máx. perros), cerrar su cuenta; pagar/cancelar cuando llegue la pasarela | MVP |
 | **F-45** | Admin | Postulaciones, perfiles (aprobar/suspender con motivo), suscripciones, reporte SIC, buzón de reportes | MVP |
 | **F-46** | Legales | Términos paseador, términos dueño/visitante, privacidad, autorización de datos (ENFOQUE-LEGAL §8) | MVP |
 | **F-47** | Destacados, reseñas, blog | Activar cuando exista el negocio | F2 |

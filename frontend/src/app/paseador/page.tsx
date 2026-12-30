@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Logo } from "@/components/logo";
 import {
   ApiError,
+  actualizarMiPerfil,
   cerrarCuentaPaseador,
   getMiPerfil,
   logout,
@@ -20,6 +21,30 @@ const ESTADO_TEXTO: Record<string, string> = {
   retirada: "Retirada",
 };
 
+type FormPerfil = {
+  ciudad: string;
+  zona: string;
+  telefono: string;
+  email: string;
+  tarifa_libre: string;
+  bio: string;
+  foto_url: string;
+  max_perros: number;
+  tiene_auto: boolean;
+};
+
+const formDesde = (p: PerfilPaseador): FormPerfil => ({
+  ciudad: p.ciudad ?? "",
+  zona: p.zona ?? "",
+  telefono: p.telefono ?? "",
+  email: p.email ?? "",
+  tarifa_libre: p.tarifa_libre ?? "",
+  bio: p.bio ?? "",
+  foto_url: p.foto_url ?? "",
+  max_perros: p.max_perros ?? 1,
+  tiene_auto: p.tiene_auto ?? false,
+});
+
 export default function PaseadorPage() {
   const router = useRouter();
   const [sesion, setSesion] = useState<SesionUsuario | null>(null);
@@ -27,6 +52,10 @@ export default function PaseadorPage() {
   const [sinPerfil, setSinPerfil] = useState(false);
   const [cerrando, setCerrando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [editando, setEditando] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [okMsg, setOkMsg] = useState<string | null>(null);
+  const [form, setForm] = useState<FormPerfil | null>(null);
   const bajaDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -63,6 +92,34 @@ export default function PaseadorPage() {
     } catch {
       setError("No pudimos cerrar la cuenta. Inténtalo de nuevo.");
       setCerrando(false);
+    }
+  };
+
+  const abrirEdicion = () => {
+    if (!perfil) return;
+    setForm(formDesde(perfil));
+    setOkMsg(null);
+    setError(null);
+    setEditando(true);
+  };
+
+  const set = <K extends keyof FormPerfil>(campo: K, valor: FormPerfil[K]) =>
+    setForm((f) => (f ? { ...f, [campo]: valor } : f));
+
+  const guardar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form) return;
+    setGuardando(true);
+    setError(null);
+    try {
+      const actualizado = await actualizarMiPerfil(form);
+      setPerfil(actualizado);
+      setEditando(false);
+      setOkMsg("Guardado. Los cambios ya se ven en tu perfil público.");
+    } catch {
+      setError("No pudimos guardar. Revisa los datos (máximo 8 perros, textos sin excederse).");
+    } finally {
+      setGuardando(false);
     }
   };
 
@@ -120,15 +177,70 @@ export default function PaseadorPage() {
                 <span className="rounded-full bg-linea/70 px-3 py-1 text-sm font-medium text-gris">
                   {perfil.baja_solicitada_en ? "Baja en trámite" : (ESTADO_TEXTO[perfil.estado] ?? perfil.estado)}
                 </span>
+                {!editando && !perfil.baja_solicitada_en && (
+                  <button type="button" onClick={abrirEdicion} className="btn btn-suave ms-auto min-h-11 px-4 text-sm">
+                    Editar
+                  </button>
+                )}
               </div>
-              <dl className="mt-5 grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
-                <div><dt className="text-gris">Zona</dt><dd className="mt-0.5 font-medium">{perfil.ciudad ?? "—"} · {perfil.zona}</dd></div>
-                <div><dt className="text-gris">Tarifa publicada</dt><dd className="mt-0.5 font-medium">{perfil.tarifa_libre ?? "Sin tarifa aún"}</dd></div>
-                <div><dt className="text-gris">Máximo de perros</dt><dd className="mt-0.5 font-medium">{perfil.max_perros}</dd></div>
-                <div><dt className="text-gris">Plan</dt><dd className="mt-0.5 font-medium">{perfil.plan_tipo} hasta {fecha(perfil.plan_hasta)}</dd></div>
-                <div><dt className="text-gris">Documento en registro</dt><dd className="mt-0.5 font-medium">{perfil.documento_tipo ?? "—"} {perfil.documento_numero ?? ""}</dd></div>
-                <div><dt className="text-gris">Contacto público</dt><dd className="mt-0.5 font-medium break-words">{perfil.telefono} · {perfil.email}</dd></div>
-              </dl>
+
+              {okMsg && !editando && (
+                <p role="status" className="mt-4 rounded-2xl bg-pelota px-4 py-3 text-sm font-medium">
+                  {okMsg}
+                </p>
+              )}
+
+              {editando && form ? (
+                <form onSubmit={guardar} className="mt-6 grid gap-5 sm:grid-cols-2">
+                  <Campo label="Ciudad" id="f-ciudad">
+                    <input id="f-ciudad" value={form.ciudad} onChange={(e) => set("ciudad", e.target.value)} className="field-control mt-1.5" />
+                  </Campo>
+                  <Campo label="Zona o barrio" id="f-zona">
+                    <input id="f-zona" value={form.zona} onChange={(e) => set("zona", e.target.value)} className="field-control mt-1.5" />
+                  </Campo>
+                  <Campo label="Teléfono público" id="f-telefono">
+                    <input id="f-telefono" type="tel" value={form.telefono} onChange={(e) => set("telefono", e.target.value)} className="field-control mt-1.5" />
+                  </Campo>
+                  <Campo label="Correo público" id="f-email">
+                    <input id="f-email" type="email" value={form.email} onChange={(e) => set("email", e.target.value)} className="field-control mt-1.5" />
+                  </Campo>
+                  <Campo label="Tarifa (tú la pones, como quieras escribirla)" id="f-tarifa">
+                    <input id="f-tarifa" value={form.tarifa_libre} placeholder="Ej: $20.000 el paseo de una hora" onChange={(e) => set("tarifa_libre", e.target.value)} className="field-control mt-1.5" />
+                  </Campo>
+                  <Campo label="Máximo de perros por paseo (tope: 8)" id="f-max">
+                    <input id="f-max" type="number" min={1} max={8} value={form.max_perros} onChange={(e) => set("max_perros", Number(e.target.value))} className="field-control mt-1.5" />
+                  </Campo>
+                  <Campo label="Foto de perfil (enlace de imagen)" id="f-foto" full>
+                    <input id="f-foto" type="url" value={form.foto_url} placeholder="https://..." onChange={(e) => set("foto_url", e.target.value)} className="field-control mt-1.5" />
+                  </Campo>
+                  <Campo label="Bio: cuéntale a los dueños cómo trabajas" id="f-bio" full>
+                    <textarea id="f-bio" rows={4} maxLength={1500} value={form.bio} onChange={(e) => set("bio", e.target.value)} className="field-control mt-1.5" />
+                  </Campo>
+                  <label className="flex cursor-pointer items-start gap-3 text-sm sm:col-span-2">
+                    <input type="checkbox" checked={form.tiene_auto} onChange={(e) => set("tiene_auto", e.target.checked)} className="mt-1 size-5" />
+                    <span>Tengo auto para traslados</span>
+                  </label>
+                  <div className="flex justify-end gap-3 sm:col-span-2">
+                    <button type="button" onClick={() => setEditando(false)} className="btn btn-suave">
+                      Cancelar
+                    </button>
+                    <button type="submit" disabled={guardando} className="btn btn-primario">
+                      {guardando ? "Guardando..." : "Guardar cambios"}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <dl className="mt-5 grid gap-x-8 gap-y-4 text-sm sm:grid-cols-2">
+                  <div><dt className="text-gris">Zona</dt><dd className="mt-0.5 font-medium">{perfil.ciudad ?? "—"} · {perfil.zona}</dd></div>
+                  <div><dt className="text-gris">Tarifa publicada</dt><dd className="mt-0.5 font-medium">{perfil.tarifa_libre ?? "Sin tarifa aún"}</dd></div>
+                  <div><dt className="text-gris">Máximo de perros</dt><dd className="mt-0.5 font-medium">{perfil.max_perros}</dd></div>
+                  <div><dt className="text-gris">Plan</dt><dd className="mt-0.5 font-medium">{perfil.plan_tipo} hasta {fecha(perfil.plan_hasta)}</dd></div>
+                  <div><dt className="text-gris">Documento en registro</dt><dd className="mt-0.5 font-medium">{perfil.documento_tipo ?? "—"} {perfil.documento_numero ?? ""}</dd></div>
+                  <div><dt className="text-gris">Contacto público</dt><dd className="mt-0.5 font-medium break-words">{perfil.telefono} · {perfil.email}</dd></div>
+                  {perfil.bio && <div className="sm:col-span-2"><dt className="text-gris">Bio</dt><dd className="mt-0.5 whitespace-pre-line">{perfil.bio}</dd></div>}
+                </dl>
+              )}
+
               {perfil.baja_solicitada_en && (
                 <p className="mt-5 rounded-2xl bg-linea/50 p-4 text-sm text-gris">
                   Pediste cerrar tu cuenta el {fecha(perfil.baja_solicitada_en)}. Tu perfil ya
@@ -137,19 +249,21 @@ export default function PaseadorPage() {
               )}
             </section>
 
-            <section
-              aria-label="Cerrar cuenta"
-              className="mt-6 rounded-3xl border border-error/30 bg-white p-8"
-            >
-              <h2 className="font-display text-xl font-bold">Cerrar mi cuenta</h2>
-              <button
-                type="button"
-                onClick={() => bajaDialog.current?.showModal()}
-                className="btn btn-suave mt-5 text-error"
+            {!perfil.baja_solicitada_en && (
+              <section
+                aria-label="Cerrar cuenta"
+                className="mt-6 rounded-3xl border border-error/30 bg-white p-8"
               >
-                Cerrar mi cuenta
-              </button>
-            </section>
+                <h2 className="font-display text-xl font-bold">Cerrar mi cuenta</h2>
+                <button
+                  type="button"
+                  onClick={() => bajaDialog.current?.showModal()}
+                  className="btn btn-suave mt-5 text-error"
+                >
+                  Cerrar mi cuenta
+                </button>
+              </section>
+            )}
           </>
         )}
       </main>
@@ -179,6 +293,15 @@ export default function PaseadorPage() {
           </div>
         </div>
       </dialog>
+    </div>
+  );
+}
+
+function Campo({ label, id, full, children }: { label: string; id: string; full?: boolean; children: React.ReactNode }) {
+  return (
+    <div className={full ? "sm:col-span-2" : undefined}>
+      <label className="block text-sm font-medium" htmlFor={id}>{label}</label>
+      {children}
     </div>
   );
 }

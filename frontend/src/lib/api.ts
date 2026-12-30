@@ -182,6 +182,7 @@ export interface PerfilPaseador {
   foto_url: string | null;
   tarifa_libre: string | null;
   max_perros: number;
+  tiene_auto: boolean;
   estado: string;
   plan_tipo: string;
   plan_hasta: string | null;
@@ -192,6 +193,21 @@ export interface PerfilPaseador {
 
 export const getMiPerfil = async (): Promise<PerfilPaseador> =>
   (await http.get<PerfilPaseador>("/v1/paseador/perfil")).data;
+
+export type MiPerfilEdicion = Partial<{
+  bio: string;
+  tarifa_libre: string;
+  foto_url: string;
+  ciudad: string;
+  zona: string;
+  telefono: string;
+  email: string;
+  tiene_auto: boolean;
+  max_perros: number;
+}>;
+
+export const actualizarMiPerfil = (body: MiPerfilEdicion) =>
+  http.patch<PerfilPaseador>("/v1/paseador/perfil", body).then((r) => r.data);
 
 export const cerrarCuentaPaseador = async (): Promise<{ ok: boolean; dias_retencion: number }> =>
   (await http.delete("/v1/paseador/cuenta")).data;

@@ -90,6 +90,13 @@ export default function LoginPage() {
           >
             {enviando ? "Entrando..." : "Entrar"}
           </button>
+
+          <a
+            href="/recuperar"
+            className="mt-4 block text-center text-sm font-medium text-cobalto hover:underline"
+          >
+            ¿Olvidaste tu clave?
+          </a>
         </form>
       </main>
     </div>

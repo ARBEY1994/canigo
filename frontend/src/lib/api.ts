@@ -39,6 +39,13 @@ export const logout = async () => {
   await http.post("/v1/auth/logout");
 };
 
+// B-01: siempre 200 exista o no la cuenta (la API no revela correos).
+export const solicitarRecuperacion = async (correo: string) =>
+  http.post("/v1/auth/recuperar", { correo }).then((r) => r.data);
+
+export const restablecerClave = async (token: string, clave: string) =>
+  http.post("/v1/auth/restablecer", { token, clave }).then((r) => r.data);
+
 export const yo = async () => {
   const { data } = await http.get<SesionUsuario>("/v1/auth/me");
   return data;

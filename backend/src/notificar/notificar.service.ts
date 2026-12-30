@@ -54,6 +54,21 @@ export class NotificarService {
     }
   }
 
+  recuperarClave(correo: string, enlace: string): Promise<boolean> {
+    return this.enviar(
+      correo,
+      'CaniGo: recupera tu clave',
+      [
+        'Pediste recuperar tu clave de CaniGo.',
+        '',
+        `Abre este enlace (vale una hora y una sola vez):`,
+        enlace,
+        '',
+        'Si no fuiste tu, ignora el correo: tu clave no cambia.',
+      ].join('\n'),
+    );
+  }
+
   nuevaPostulacion(datos: {
     nombre: string;
     ciudad: string;

@@ -56,6 +56,7 @@ model User {
   creado_en     DateTime @default(now())
 
   sessions Session[]
+  resets   PasswordReset[]
 
   @@map("users")
 }
@@ -69,6 +70,21 @@ model Session {
 
   @@index([user_id])
   @@map("sessions")
+}
+
+// B-01 recuperacion de clave: enlace de un solo uso, 1 hora de vigencia.
+// Se guarda solo el sha256 del token: una filtracion de la tabla no da enlaces validos.
+model PasswordReset {
+  id         String    @id @default(uuid())
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  user_id    String
+  token_hash String    @unique
+  expira_en  DateTime
+  usado_en   DateTime?
+  creada_en  DateTime  @default(now())
+
+  @@index([user_id])
+  @@map("password_resets")
 }
 
 // Fase 1 (contrato 4.2): cobertura nacional. Los servicios/precios centrales del

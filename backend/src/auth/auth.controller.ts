@@ -64,6 +64,28 @@ export class AuthController {
     return { id: u!.id, correo: u!.correo, rol: u!.rol };
   }
 
+  // B-01: recuperacion de clave (publico; no revela si el correo existe).
+  @Post('recuperar')
+  @HttpCode(200)
+  async recuperar(@Body() body: any) {
+    const correo =
+      typeof body?.correo === 'string' ? body.correo.trim().toLowerCase() : '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+      throw new BadRequestException('Correo invalido');
+    }
+    await this.auth.solicitarRecuperacion(correo);
+    return { ok: true };
+  }
+
+  @Post('restablecer')
+  @HttpCode(200)
+  async restablecer(@Body() body: any) {
+    const token = typeof body?.token === 'string' ? body.token.trim() : '';
+    const clave = typeof body?.clave === 'string' ? body.clave : '';
+    await this.auth.restablecerClave(token, clave);
+    return { ok: true };
+  }
+
   @Post('logout')
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const raw = req.headers.cookie ?? '';

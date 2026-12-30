@@ -1,6 +1,6 @@
 import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { AppModule } from '../src/app.module';
@@ -130,5 +130,82 @@ describe('Auth y permisos (B-01/B-02)', () => {
     await agent.post('/api/v1/auth/logout');
     const me = await agent.get('/api/v1/auth/me');
     expect(me.status).toBe(401);
+  });
+
+  it('recuperacion: no revela si el correo existe; formato invalido -> 400', async () => {
+    const inventado = await request(app.getHttpServer())
+      .post('/api/v1/auth/recuperar')
+      .send({ correo: 'no-existe-9x@test.com' });
+    expect(inventado.status).toBe(200);
+    expect(await prisma.passwordReset.count({ where: { user: { correo: 'no-existe-9x@test.com' } } })).toBe(0);
+    const malo = await request(app.getHttpServer())
+      .post('/api/v1/auth/recuperar')
+      .send({ correo: 'sin-arroba' });
+    expect(malo.status).toBe(400);
+  });
+
+  it('recuperacion: token de un uso, cambia la clave y tumba las sesiones', async () => {
+    const correo = correoUnico();
+    const agent = request.agent(app.getHttpServer());
+    const reg = await agent
+      .post('/api/v1/auth/registro')
+      .send({ correo, clave: 'secreto123' });
+    await agent.post('/api/v1/auth/recuperar').send({ correo });
+    const fila = await prisma.passwordReset.findFirstOrThrow({ where: { user: { correo } } });
+
+    // El correo real no sale en tests (sin SMTP); fijamos un token conocido sobre la fila emitida.
+    const token = 'f'.repeat(64);
+    await prisma.passwordReset.update({
+      where: { id: fila.id },
+      data: { token_hash: createHash('sha256').update(token).digest('hex') },
+    });
+
+    const inventado = await request(app.getHttpServer())
+      .post('/api/v1/auth/restablecer')
+      .send({ token: 'a'.repeat(64), clave: 'nuevoclave1' });
+    expect(inventado.status).toBe(401);
+    const corta = await request(app.getHttpServer())
+      .post('/api/v1/auth/restablecer')
+      .send({ token, clave: 'corta' });
+    expect(corta.status).toBe(400);
+
+    const ok = await request(app.getHttpServer())
+      .post('/api/v1/auth/restablecer')
+      .send({ token, clave: 'nuevoclave1' });
+    expect(ok.status).toBe(200);
+
+    // Un solo uso: reutilizar el mismo enlace falla.
+    const reuso = await request(app.getHttpServer())
+      .post('/api/v1/auth/restablecer')
+      .send({ token, clave: 'nuevoclave2' });
+    expect(reuso.status).toBe(401);
+
+    // Sesiones viejas fuera y la clave nueva entra.
+    const me = await agent.get('/api/v1/auth/me');
+    expect(me.status).toBe(401);
+    const login = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ correo, clave: 'nuevoclave1' });
+    expect(login.status).toBe(201);
+    expect(login.body.id).toBe(reg.body.id);
+  });
+
+  it('recuperacion: enlace vencido no sirve', async () => {
+    const correo = correoUnico();
+    const user = await prisma.user.create({
+      data: { correo, password_hash: 'x', rol: 'paseador' },
+    });
+    const token = 'e'.repeat(64);
+    await prisma.passwordReset.create({
+      data: {
+        user_id: user.id,
+        token_hash: createHash('sha256').update(token).digest('hex'),
+        expira_en: new Date(Date.now() - 1000),
+      },
+    });
+    const res = await request(app.getHttpServer())
+      .post('/api/v1/auth/restablecer')
+      .send({ token, clave: 'nuevoclave3' });
+    expect(res.status).toBe(401);
   });
 });

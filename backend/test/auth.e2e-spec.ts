@@ -34,8 +34,8 @@ describe('Auth y permisos (B-01/B-02)', () => {
     expect(res.status).toBe(200);
   });
 
-  it('GET /walkers sin sesion -> 401', async () => {
-    const res = await request(app.getHttpServer()).get('/api/walkers');
+  it('GET /v1/admin/paseadores sin sesion -> 401', async () => {
+    const res = await request(app.getHttpServer()).get('/api/v1/admin/paseadores');
     expect(res.status).toBe(401);
   });
 
@@ -78,7 +78,7 @@ describe('Auth y permisos (B-01/B-02)', () => {
     expect(res.status).toBe(401);
   });
 
-  it('dueno NO puede escribir walkers (403); admin SI, y es borrado logico', async () => {
+  it('dueno NO ve el listado admin (403); admin SI (200)', async () => {
     const adminCorreo = correoUnico();
     await request(app.getHttpServer())
       .post('/api/v1/auth/registro')
@@ -102,26 +102,11 @@ describe('Auth y permisos (B-01/B-02)', () => {
       .post('/api/v1/auth/login')
       .send({ correo: adminCorreo, clave: 'secreto123' });
 
-    const walker = {
-      nombre: 'Test Walker',
-      telefono: '3001234567',
-      email: 'tw@test.com',
-      zona: 'norte',
-      experiencia_anios: 2,
-      tiene_auto: false,
-      activo: true,
-    };
-    const crea = await admin.post('/api/walkers').send(walker);
-    expect(crea.status).toBe(201);
-
-    const del403 = await dueno.delete(`/api/walkers/${crea.body.id}`);
-    expect(del403.status).toBe(403);
-
-    const del = await admin.delete(`/api/walkers/${crea.body.id}`);
-    expect(del.status).toBe(204);
-    const fila = await prisma.walker.findUnique({ where: { id: crea.body.id } });
-    expect(fila).not.toBeNull();
-    expect(fila!.activo).toBe(false);
+    const denegado = await dueno.get('/api/v1/admin/paseadores');
+    expect(denegado.status).toBe(403);
+    const lista = await admin.get('/api/v1/admin/paseadores');
+    expect(lista.status).toBe(200);
+    expect(Array.isArray(lista.body)).toBe(true);
   });
 
   it('id no numerico -> 400', async () => {
@@ -132,7 +117,7 @@ describe('Auth y permisos (B-01/B-02)', () => {
       .send({ correo, clave: 'secreto123' });
     await prisma.user.update({ where: { correo }, data: { rol: 'admin' } });
     await admin.post('/api/v1/auth/login').send({ correo, clave: 'secreto123' });
-    const res = await admin.get('/api/walkers/abc');
+    const res = await admin.patch('/api/v1/admin/paseadores/abc').send({ estado: 'suspendida', motivo: 'x' });
     expect(res.status).toBe(400);
   });
 

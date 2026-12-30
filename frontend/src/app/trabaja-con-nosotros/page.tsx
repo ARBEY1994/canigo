@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 };
 
 const REQUISITOS = [
-  ["Mayor de edad con documento vigente", "Necesitamos identificarte para cumplir el registro de portales de contacto."],
+  ["Mayor de edad con documento vigente", "Para publicar tu perfil necesitamos identificarte bien."],
   ["Sin sanciones por maltrato animal", "Declaración obligatoria (Ley 2480 de 2025)."],
   ["Máximo 8 perros por paseo", "Es el tope legal; no podemos publicarte con más."],
   ["Primeros auxilios para perros", "Recomendado: te destacamos en el perfil cuando lo acredites."],

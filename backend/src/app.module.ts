@@ -4,7 +4,6 @@ import { CatalogoModule } from './catalogo/catalogo.module';
 import { PaseadoresModule } from './paseadores/paseadores.module';
 import { PostulacionesModule } from './postulaciones/postulaciones.module';
 import { PrismaModule } from './prisma.module';
-import { WalkersModule } from './walkers/walkers.module';
 
 @Controller()
 export class AppController {
@@ -15,7 +14,7 @@ export class AppController {
 }
 
 @Module({
-  imports: [PrismaModule, AuthModule, WalkersModule, CatalogoModule, PostulacionesModule, PaseadoresModule],
+  imports: [PrismaModule, AuthModule, CatalogoModule, PostulacionesModule, PaseadoresModule],
   controllers: [AppController],
 })
 export class AppModule {}

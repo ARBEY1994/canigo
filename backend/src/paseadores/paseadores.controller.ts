@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -13,6 +14,7 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { Roles, SesionGuard, Usuario } from '../auth/auth.guard';
+import { COOKIE_SESION } from '../auth/auth.tipos';
 import type { SesionUsuario } from '../auth/auth.tipos';
 import { PaseadoresService } from './paseadores.service';
 
@@ -63,7 +65,27 @@ export class PaseadoresController {
     return this.service.actualizarPerfil(u, body);
   }
 
+  // B-19: cierre de cuenta voluntario (supresion Ley 1581; registro SIC 2 anios).
+  @Delete('paseador/cuenta')
+  @UseGuards(SesionGuard)
+  @Roles('paseador')
+  async cerrarCuenta(
+    @Usuario() u: SesionUsuario,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const r = await this.service.darBaja(u);
+    res.clearCookie(COOKIE_SESION);
+    return r;
+  }
+
   // ---- Administracion (F-45) ----
+
+  @Get('admin/paseadores')
+  @UseGuards(SesionGuard)
+  @Roles('admin')
+  listadoAdmin() {
+    return this.service.listarParaAdmin();
+  }
 
   @Patch('admin/paseadores/:id')
   @UseGuards(SesionGuard)
@@ -103,5 +125,13 @@ export class PaseadoresController {
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${nombre_archivo}"`);
     return cuerpo;
+  }
+
+  // B-19: purga de bajas con mas de 2 anos (decision 5). La llama el cron o el admin.
+  @Post('admin/purga-bajas')
+  @UseGuards(SesionGuard)
+  @Roles('admin')
+  purgarBajas() {
+    return this.service.purgarBajas();
   }
 }

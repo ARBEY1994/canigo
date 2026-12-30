@@ -23,10 +23,20 @@ const CAMPOS_PUBLICOS = {
 } as const;
 
 const TEXTO_MAX = 1500;
+// Decision 5 (contrato v0.6): la cuenta muere al pedirlo; del registro SIC (D.1377
+// art. 9: deber legal -> la supresion no procede) solo quedan los datos minimos
+// hasta la prescripcion de la accion ejecutiva. 730 dias = 2 anios.
+export const DIAS_RETENCION_BAJA = 730;
 
 @Injectable()
 export class PaseadoresService {
   constructor(private readonly prisma: PrismaService) {}
+
+  // F-45: listado admin (reemplaza el viejo GET /walkers v0.4): filas completas,
+  // incluida identidad y plan, porque el admin responde por el registro SIC.
+  async listarParaAdmin() {
+    return this.prisma.walker.findMany({ orderBy: { id: 'desc' } });
+  }
 
   // F-41: solo perfiles publicados, activos Y con plan vigente. Nunca datos de
   // contacto ni identidad. (Vencido/sin pagar = invisible, contrato 3.3.)
@@ -232,5 +242,68 @@ export class PaseadoresService {
       cuerpo: `\uFEFF${[columnas.join(';'), ...filas].join('\r\n')}\r\n`,
       nombre_archivo: `registro-ofertentes-${new Date().toISOString().slice(0, 10)}.csv`,
     };
+  }
+
+  // B-19: el paseador cierra SU cuenta. Al instante: fuera del directorio
+  // (retirada), sin bio/foto/tarifa y sin sesiones. Del registro SIC solo quedan
+  // nombre, documento, direccion y telefono hasta la purga (decision 5: 2 anios).
+  async darBaja(usuario: SesionUsuario) {
+    const walker = await this.prisma.walker.findFirst({ where: { user_id: usuario.id } });
+    if (!walker) throw new NotFoundException('No tienes perfil de paseador');
+    const ahora = new Date();
+    const actualizado = await this.prisma.walker.update({
+      where: { id: walker.id },
+      data: {
+        estado: 'retirada',
+        baja_solicitada_en: walker.baja_solicitada_en ?? ahora,
+        bio: null,
+        foto_url: null,
+        tarifa_libre: null,
+      },
+    });
+    await this.prisma.session.deleteMany({ where: { user_id: usuario.id } });
+    await this.prisma.auditLog.create({
+      data: {
+        actor_user_id: usuario.id,
+        accion: 'paseador.baja_solicitada',
+        objetivo: `walker:${walker.id}`,
+        detalle: { purga_despues_del: new Date(ahora.getTime() + DIAS_RETENCION_BAJA * 86400_000).toISOString() },
+      },
+    });
+    return {
+      ok: true,
+      estado: actualizado.estado,
+      baja_solicitada_en: actualizado.baja_solicitada_en,
+      dias_retencion: DIAS_RETENCION_BAJA,
+    };
+  }
+
+  // Purga fisica de bajas con mas de DIAS_RETENCION_BAJA dias (cron / boton admin).
+  // Borra perfil, postulaciones e identidad (users + sessions en cascada).
+  async purgarBajas() {
+    const umbral = new Date(Date.now() - DIAS_RETENCION_BAJA * 86400_000);
+    const candidatas = await this.prisma.walker.findMany({
+      where: { baja_solicitada_en: { not: null, lte: umbral } },
+      select: { id: true, user_id: true },
+    });
+    const ids = candidatas.map((w) => w.id);
+    const user_ids = candidatas.map((w) => w.user_id).filter((x): x is string => Boolean(x));
+    await this.prisma.$transaction(async (tx) => {
+      if (ids.length) await tx.reporte.deleteMany({ where: { walker_id: { in: ids } } });
+      if (user_ids.length) await tx.postulacion.deleteMany({ where: { user_id: { in: user_ids } } });
+      if (ids.length) await tx.walker.deleteMany({ where: { id: { in: ids } } });
+      if (user_ids.length) await tx.user.deleteMany({ where: { id: { in: user_ids } } });
+    });
+    if (ids.length) {
+      await this.prisma.auditLog.create({
+        data: {
+          actor_user_id: null,
+          accion: 'paseador.purga_bajas',
+          objetivo: 'batch:bajas',
+          detalle: { eliminados: ids.length, ids },
+        },
+      });
+    }
+    return { eliminados: ids.length };
   }
 }

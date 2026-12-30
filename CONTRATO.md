@@ -53,7 +53,7 @@ No hay área de dueño con cuenta propia: los dueños son visitantes. La cuenta 
 | **B-34** | Suspensión y retiro de perfiles con motivo y derecho a responder; los reportes de dueños alimentan la decisión | MVP |
 | **B-35** | Buzón de reportes de dueños (sin cuenta): quién reporta, sobre quién, qué, con fecha | MVP |
 | **B-18** | Consentimientos: términos de paseador y autorización de datos con versión, fecha y hora | MVP |
-| **B-19** | Eliminación de cuenta y exportación de datos del paseador | MVP |
+| **B-19** | Cierre de cuenta voluntario: al instante fuera del directorio, sin bio/foto/tarifas ni sesiones; del registro quedan solo los campos del art. 53 hasta la purga física (decisión #5) | MVP |
 | **B-20** | Auditoría de acciones administrativas (aprobar, suspender, cambiar precio) | MVP |
 | **B-15** | Correos: bienvenida, cobro próximo, vencida, suspensión | MVP |
 | **B-36** | Planes/precios de suscripción configurables con 30 días de aviso; historia de precios | F2 |
@@ -115,12 +115,13 @@ Base `/api/v1`, snake_case, UUID públicos, dinero COP entero, errores `{codigo,
 | `GET /paseadores/:slug` | Público | Perfil completo; contacto tras flag de aviso |
 | `POST /reportes` | Público | Reporte de un dueño sobre un paseador |
 | `GET, PATCH /paseador/perfil` | Paseador | Su perfil y tarifas |
+| `DELETE /paseador/cuenta` | Paseador | B-19: cierre inmediato (retirada + datos limpios + sesiones fuera) |
 | `POST /suscripciones/checkout` | Paseador | Iniciar/renovar el pago mensual (F3, con la pasarela) |
 | `GET /suscripciones/mi` · `DELETE /suscripciones/mi` | Paseador | Estado y cancelación al cierre del periodo |
 | `POST /webhooks/pagos` | Pasarela | Firmado e idempotente; solo mensualidades (F3) |
-| `/admin/postulaciones`, `/admin/paseadores`, `/admin/suscripciones`, `/admin/reportes`, `/admin/registro-sic` | Admin | Operación |
+| `/admin/postulaciones`, `/admin/paseadores`, `/admin/suscripciones`, `/admin/reportes`, `/admin/registro-sic.csv`, `/admin/purga-bajas` | Admin | Operación |
 
-`/v1/zonas` se conserva tal cual (directorio por municipio). `/v1/precios` y `/v1/servicios` quedan deprecados (la tarifa la fija cada paseador en su perfil).
+`/v1/zonas` se conserva tal cual (directorio por municipio). Servicios y precios centrales fueron eliminados de la BD con la decisión #6; la tarifa la fija cada paseador en su perfil.
 
 ## 6. Fases y criterios de aceptación
 
@@ -151,8 +152,8 @@ Base `/api/v1`, snake_case, UUID públicos, dinero COP entero, errores `{codigo,
 | 2 | Pasarela de suscripción | **30-12: pospuesta al final** (arranque gratis). Entonces: Wompi (guarda tarjeta/recurrencia) vs Mercado Pago | Fase 2 (pospuesta) |
 | 3 | Razón social, NIT, correo legal | Constituir SAS antes de publicar los términos reales | Fase 1 (textos con placeholder) |
 | 4 | Verificación de documentos | **RESUELTA 30-12: NO se suben imágenes de documentos** (huellas de la cédula = biométrico sensible, Decreto 1377/2013; el art. 53 solo pide los datos). El admin revisa tipo+número+coherencia con nombre y edad; etiqueta "Documento revisado el X" | Hecho |
-| 5 | Destrucción de datos | Retención de los **datos de identidad del registro** tras el retiro (año fiscal vs ley 1581); no hay imágenes que destruir | Fase 3 |
-| 6 | Precios del catálogo v0.4 | Tabla `precios`/`servicios`/`comision_pct`: borrar o congelar | Limpieza |
+| 5 | Destrucción de datos | **RESUELTA 30-12:** cierre inmediato de cuenta y perfil; los datos mínimos del registro SIC se conservan **2 años** (D.1377 art. 9: hay deber legal de permanecer → la supresión no procede antes; referencial: prescripción ejecutiva) y luego purga física (`POST /admin/purga-bajas`, misma que llamara el cron mensual) | Hecho |
+| 6 | Precios del catálogo v0.4 | **RESUELTA 31-12: borrado.** Migración `retirar_catalogo_v04` elimina `servicios` y `precios` (y el `comision_pct` del seed); `zonas` y `configuracion` se conservan. Fuera también el CRUD legacy `/walkers` (creaba perfiles sin postulación ni consentimiento): el panel usa `GET /v1/admin/paseadores` | Hecho |
 
 ## 8. Aprobación
 

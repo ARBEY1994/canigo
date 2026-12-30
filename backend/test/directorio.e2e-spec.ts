@@ -348,4 +348,46 @@ describe('Directorio de paseadores (F-41..F-45)', () => {
     expect(auditoria.length).toBeGreaterThan(0);
     expect(auditoria[0].actor_user_id).toBeTruthy();
   });
+
+  it('B-19: baja voluntaria cierra la cuenta al instante; purga fisica tras la retencion', async () => {
+    const baja = await paseador.delete('/api/v1/paseador/cuenta');
+    expect(baja.status).toBe(200);
+    expect(baja.body.estado).toBe('retirada');
+    expect(baja.body.dias_retencion).toBe(730);
+
+    // Sin sesiones y fuera del directorio desde ya.
+    const sinSesion = await paseador.get('/api/v1/auth/me');
+    expect(sinSesion.status).toBe(401);
+    const perf404 = await request(http()).get(`/api/v1/paseadores/${slug}`);
+    expect(perf404.status).toBe(404);
+
+    const w = await prisma.walker.findUniqueOrThrow({ where: { id: walkerId } });
+    expect(w.bio).toBeNull();
+    expect(w.tarifa_libre).toBeNull();
+    expect(w.foto_url).toBeNull();
+    expect(w.baja_solicitada_en).toBeTruthy();
+    // Del registro SIC quedan los campos del art. 53 hasta la purga.
+    expect(w.documento_numero).toBe('1023456789');
+    expect(w.direccion_notificaciones).toBe('Calle 60 #12-34');
+
+    // Todavia no cumple la retencion: la purga no la toca.
+    const pronto = await admin.post('/api/v1/admin/purga-bajas');
+    expect(pronto.body.eliminados).toBe(0);
+    expect(await prisma.walker.findUnique({ where: { id: walkerId } })).toBeTruthy();
+
+    // Viaje en el tiempo: baja de 731 dias -> desaparece todo (usuarios, sesiones,
+    // postulaciones y reportes vivos incluidos).
+    await prisma.walker.update({
+      where: { id: walkerId },
+      data: { baja_solicitada_en: new Date(Date.now() - 731 * 86400_000) },
+    });
+    const purga = await admin.post('/api/v1/admin/purga-bajas');
+    expect(purga.status).toBe(201);
+    expect(purga.body.eliminados).toBe(1);
+    expect(await prisma.walker.findUnique({ where: { id: walkerId } })).toBeNull();
+    expect(await prisma.user.findUnique({ where: { id: w.user_id! } })).toBeNull();
+    expect(await prisma.postulacion.findMany({ where: { user_id: w.user_id! } })).toHaveLength(0);
+    const audit = await prisma.auditLog.findFirst({ where: { accion: 'paseador.purga_bajas' } });
+    expect(audit).toBeTruthy();
+  });
 });

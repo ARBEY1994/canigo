@@ -6,7 +6,7 @@ require('dotenv/config');
 const { Pool } = require('pg');
 const municipios = require('./data/municipios.json');
 
-// Nombres canonicos del seed-catalogo frente a los de DANE.
+// Nombres canonicos (los del antiguo seed-catalogo) frente a los de DANE.
 const ALIASES = { 'Bogotá D.C.': 'Bogotá', 'Santiago de Cali': 'Cali' };
 // Ciudades con zonas especificas (barrios): no reciben la zona generica.
 const CON_BARRIOS = new Set(['Bogotá', 'Medellín', 'Cali', 'Barranquilla', 'Bucaramanga']);

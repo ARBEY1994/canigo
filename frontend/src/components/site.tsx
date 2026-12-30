@@ -51,6 +51,17 @@ export function Pie() {
       <div className="sobre-cobalto mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 sm:px-8">
         <Logo />
         <p className="text-sm text-white/80">Paseos de perros en Colombia</p>
+        <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
+          <Link href="/legal/terminos-paseador" className="min-h-11 whitespace-nowrap hover:underline">
+            Términos del paseador
+          </Link>
+          <Link href="/legal/terminos-dueno" className="min-h-11 whitespace-nowrap hover:underline">
+            Términos del dueño
+          </Link>
+          <Link href="/legal/privacidad" className="min-h-11 whitespace-nowrap hover:underline">
+            Privacidad
+          </Link>
+        </nav>
       </div>
     </footer>
   );

@@ -18,7 +18,9 @@ export default function LoginPage() {
     setError(null);
     try {
       const u = await login(correo, clave);
-      router.push(u.rol === "admin" ? "/admin/paseadores" : "/");
+      router.push(
+        u.rol === "admin" ? "/admin/paseadores" : u.rol === "paseador" ? "/paseador" : "/",
+      );
     } catch (err) {
       setError(
         err instanceof ApiError && err.status === 401

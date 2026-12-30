@@ -19,6 +19,7 @@ El paseador paga una mensualidad por publicar su perfil. El dueño lo contacta, 
 | Publicidad | "Encuentra paseadores en tu zona" | "Paseos garantizados", "100% seguros", "nuestros paseadores" |
 | Verificación | "Documento revisado el [fecha]" | "Verificado" sin explicar qué se revisó |
 | Reclamos | Entregar datos del paseador y recibir reportes | Prometer reembolsos o compensar paseos |
+| Copy al usuario | Lenguaje simple ("¿seguro que quieres borrar tu cuenta?"); lo legal va en privacidad/términos (F-46) | Citas de leyes, artículos o plazos de retención en diálogos y mensajes de la app |
 
 Estas reglas importan más que los términos: si la operación real contradice el contrato, puede pesar más la realidad.
 

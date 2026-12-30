@@ -1,22 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ApiError,
   cambiarEstadoPaseador,
-  createWalker,
   descargarRegistroSic,
-  listWalkers,
+  listarPaseadoresAdmin,
   logout,
-  updateWalker,
   yo,
+  type PaseadorAdmin,
   type SesionUsuario,
-  type Walker,
-  type WalkerInput,
 } from "@/lib/api";
 import { Logo } from "@/components/logo";
-import { WalkerForm } from "@/components/walker-form";
 import { WalkerTable } from "@/components/walker-table";
 
 const FILTROS = [
@@ -37,20 +33,17 @@ const normalizar = (s: string) =>
 export function WalkersPanel() {
   const router = useRouter();
   const [sesion, setSesion] = useState<SesionUsuario | null>(null);
-  const [walkers, setWalkers] = useState<Walker[] | null>(null);
+  const [walkers, setWalkers] = useState<PaseadorAdmin[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [query, setQuery] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todas");
-  const [editing, setEditing] = useState<Walker | null>(null);
-  const [formKey, setFormKey] = useState(0);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [sicBusy, setSicBusy] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
-  const formDialog = useRef<HTMLDialogElement>(null);
 
   const load = useCallback(
     () =>
-      listWalkers().then(
+      listarPaseadoresAdmin().then(
         (data) => {
           setWalkers(data);
           setLoadError(false);
@@ -77,12 +70,7 @@ export function WalkersPanel() {
     return () => clearTimeout(t);
   }, [aviso]);
 
-  const zonas = useMemo(
-    () => [...new Set((walkers ?? []).map((w) => w.zona))],
-    [walkers],
-  );
-
-  const estadoDe = (w: Walker) => w.estado ?? "pendiente";
+  const estadoDe = (w: PaseadorAdmin) => w.estado ?? "pendiente";
   const porEstado = (e: string) => walkers?.filter((w) => estadoDe(w) === e).length ?? 0;
   const total = walkers?.length ?? 0;
   const conteo: Record<Filtro, number> = {
@@ -102,34 +90,6 @@ export function WalkersPanel() {
     );
   }, [walkers, query, filtro]);
 
-  const openForm = (w: Walker | null) => {
-    setEditing(w);
-    setFormKey((k) => k + 1);
-    formDialog.current?.showModal();
-  };
-
-  const handleSubmit = async (
-    input: WalkerInput,
-    id: number | null,
-  ): Promise<boolean> => {
-    try {
-      if (id === null) await createWalker(input);
-      else await updateWalker(id, input);
-    } catch {
-      return false;
-    }
-    formDialog.current?.close();
-    setAviso({
-      texto:
-        id === null
-          ? `${input.nombre} ya hace parte del equipo.`
-          : `Guardamos los cambios de ${input.nombre}.`,
-      error: false,
-    });
-    await load();
-    return true;
-  };
-
   const handleSic = async () => {
     setSicBusy(true);
     try {
@@ -142,7 +102,7 @@ export function WalkersPanel() {
     }
   };
 
-  const handleEstado = async (w: Walker, destino: string, motivo?: string) => {
+  const handleEstado = async (w: PaseadorAdmin, destino: string, motivo?: string) => {
     setBusyId(w.id);
     try {
       await cambiarEstadoPaseador(w.id, { estado: destino, motivo });
@@ -202,26 +162,18 @@ export function WalkersPanel() {
             </p>
           </div>
           {sesion?.rol === "admin" && (
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => void handleSic()}
-                disabled={sicBusy}
-                title="Registro de oferentes (art. 53, Ley 1480) para la SIC"
-                className="btn btn-suave"
-              >
-                <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
-                  <path d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 16h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-                </svg>
-                Registro SIC (CSV)
-              </button>
-              <button type="button" onClick={() => openForm(null)} className="btn btn-primario">
-                <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
-                  <path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" />
-                </svg>
-                Registrar paseador
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => void handleSic()}
+              disabled={sicBusy}
+              title="Registro de oferentes (art. 53, Ley 1480) para la SIC"
+              className="btn btn-suave"
+            >
+              <svg viewBox="0 0 20 20" className="size-5" aria-hidden="true">
+                <path d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 16h12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              </svg>
+              {sicBusy ? "Preparando..." : "Registro SIC (CSV)"}
+            </button>
           )}
         </div>
 
@@ -276,27 +228,15 @@ export function WalkersPanel() {
               hasAny={total > 0}
               busyId={busyId}
               puedeEditar={sesion?.rol === "admin"}
-              onCreate={() => openForm(null)}
               onClearFilters={() => {
                 setQuery("");
                 setFiltro("todas");
               }}
-              onEdit={openForm}
               onEstado={handleEstado}
             />
           )}
         </section>
       </main>
-
-      <dialog ref={formDialog} aria-labelledby="form-title" className="panel-lateral">
-        <WalkerForm
-          key={formKey}
-          editing={editing}
-          zones={zonas}
-          onSubmit={handleSubmit}
-          onCancel={() => formDialog.current?.close()}
-        />
-      </dialog>
 
       <div
         role="status"

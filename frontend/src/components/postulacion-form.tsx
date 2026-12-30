@@ -186,7 +186,24 @@ export function PostulacionForm() {
             <Check label="Tengo auto para traslados" checked={datos.tiene_auto} onChange={(v) => set("tiene_auto", v)} />
             <Check label="Cuento con primeros auxilios para perros" checked={datos.tiene_primeros_auxilios} onChange={(v) => set("tiene_primeros_auxilios", v)} />
             <Check required label="Declaro no tener sanciones por maltrato animal (Ley Kiara)" checked={datos.declara_sin_sanciones} onChange={(v) => set("declara_sin_sanciones", v)} />
-            <Check required label="Acepto los términos y la autorización de datos" checked={datos.terminos_aceptados} onChange={(v) => set("terminos_aceptados", v)} />
+            <Check
+              required
+              label={
+                <>
+                  Acepto los{" "}
+                  <a href="/legal/terminos-paseador" target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                    términos del paseador
+                  </a>{" "}
+                  y la{" "}
+                  <a href="/legal/privacidad" target="_blank" rel="noopener noreferrer" className="font-semibold underline">
+                    autorización de datos
+                  </a>
+                  .
+                </>
+              }
+              checked={datos.terminos_aceptados}
+              onChange={(v) => set("terminos_aceptados", v)}
+            />
           </div>
 
           {error && <Error texto={error} />}
@@ -211,7 +228,7 @@ function Campo({ label, id, children }: { label: string; id: string; children: R
   );
 }
 
-function Check({ label, checked, onChange, required }: { label: string; checked: boolean; onChange: (v: boolean) => void; required?: boolean }) {
+function Check({ label, checked, onChange, required }: { label: React.ReactNode; checked: boolean; onChange: (v: boolean) => void; required?: boolean }) {
   return (
     <label className="flex cursor-pointer items-start gap-3 text-sm">
       <input type="checkbox" required={required} checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 size-5" />

@@ -1,17 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import type { Walker } from "@/lib/api";
+import type { PaseadorAdmin } from "@/lib/api";
 
 interface Props {
   /** null mientras carga */
-  walkers: Walker[] | null;
+  walkers: PaseadorAdmin[] | null;
   hasAny: boolean;
   busyId: number | null;
-  onCreate: () => void;
   onClearFilters: () => void;
-  onEdit: (w: Walker) => void;
-  onEstado: (w: Walker, estado: string, motivo?: string) => void;
+  onEstado: (w: PaseadorAdmin, estado: string, motivo?: string) => void;
   puedeEditar?: boolean;
 }
 
@@ -49,14 +47,12 @@ export function WalkerTable({
   walkers,
   hasAny,
   busyId,
-  onCreate,
   onClearFilters,
-  onEdit,
   onEstado,
   puedeEditar = true,
 }: Props) {
   // Confirmacion con motivo para acciones que sacan al paseador del directorio.
-  const [dialogo, setDialogo] = useState<{ w: Walker; destino: "suspendida" | "retirada" } | null>(null);
+  const [dialogo, setDialogo] = useState<{ w: PaseadorAdmin; destino: "suspendida" | "retirada" } | null>(null);
   const [motivo, setMotivo] = useState("");
   const [errMotivo, setErrMotivo] = useState(false);
 
@@ -86,18 +82,16 @@ export function WalkerTable({
             ? "Prueba con otro nombre, barrio o estado."
             : "Cuando alguien se postule en Trabaja con nosotros, aparecerá aquí."}
         </p>
-        <button
-          type="button"
-          onClick={hasAny ? onClearFilters : onCreate}
-          className={`btn mt-6 ${hasAny ? "btn-suave" : "btn-primario"}`}
-        >
-          {hasAny ? "Quitar filtros" : "Registrar paseador"}
-        </button>
+        {hasAny && (
+          <button type="button" onClick={onClearFilters} className="btn btn-suave mt-6">
+            Quitar filtros
+          </button>
+        )}
       </div>
     );
   }
 
-  const pulsar = (w: Walker) => {
+  const pulsar = (w: PaseadorAdmin) => {
     const destino = siguienteEstado(w.estado ?? "pendiente");
     if (destino === "suspendida" || destino === "retirada") {
       setMotivo("");
@@ -185,16 +179,6 @@ export function WalkerTable({
                     <div className="flex justify-end gap-1">
                       {puedeEditar && (
                         <>
-                          <button
-                            type="button"
-                            aria-label={`Editar a ${w.nombre}`}
-                            title="Editar"
-                            disabled={busyId === w.id}
-                            onClick={() => onEdit(w)}
-                            className="btn-icono"
-                          >
-                            <Icono d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />
-                          </button>
                           {accion && estado !== "retirada" && (
                             <button
                               type="button"
@@ -299,19 +283,4 @@ export function WalkerTable({
 function siguienteEstado(estado: string): "publicada" | "suspendida" | "retirada" {
   if (estado === "publicada") return "suspendida";
   return "publicada";
-}
-
-function Icono({ d }: { d: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5" aria-hidden="true">
-      <path
-        d={d}
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
 }

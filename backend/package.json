@@ -8,6 +8,7 @@
     "start:dev": "nest start --watch",
     "prisma": "prisma",
     "test": "jest --forceExit",
+    "test:telegram": "node scripts/test-telegram.cjs",
     "seed:cobertura": "node scripts/seed-cobertura-nacional.cjs",
     "backfill:perfiles": "node scripts/backfill-perfiles.cjs",
     "backfill:plan": "node scripts/backfill-plan.cjs"

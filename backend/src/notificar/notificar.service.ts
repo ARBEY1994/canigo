@@ -54,6 +54,31 @@ export class NotificarService {
     }
   }
 
+  /**
+   * Aviso directo al operador por Telegram (sin depender de SMTP ni de Google).
+   * Config en .env: TELEGRAM_BOT_TOKEN (de @BotFather) y TELEGRAM_CHAT_ID (tu id).
+   */
+  async enviarTelegram(texto: string): Promise<boolean> {
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+    const chat = process.env.TELEGRAM_CHAT_ID;
+    if (!token || !chat) {
+      console.warn('[notificar] Telegram sin configurar; aviso no enviado');
+      return false;
+    }
+    try {
+      const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ chat_id: chat, text: texto }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+      return true;
+    } catch (e) {
+      console.error(`[notificar] fallo al enviar a Telegram: ${(e as Error).message}`);
+      return false;
+    }
+  }
+
   recuperarClave(correo: string, enlace: string): Promise<boolean> {
     return this.enviar(
       correo,
@@ -79,19 +104,20 @@ export class NotificarService {
     max_perros: number;
   }): Promise<boolean> {
     const panel = process.env.PANEL_URL ?? 'http://localhost:3000/admin/postulaciones';
-    return this.enviar(
-      this.destinatarioAdmin,
-      `CaniGo: nueva postulacion de ${datos.nombre}`,
-      [
-        `Nueva postulacion para revisar:`,
-        `Nombre: ${datos.nombre}`,
-        `Correo: ${datos.email}`,
-        `Ubicacion: ${datos.ciudad} - ${datos.zona}`,
-        `Experiencia: ${datos.experiencia_anios} anos`,
-        `Documento: ${datos.documento_tipo}, maximo ${datos.max_perros} perros`,
-        ``,
-        `Revisala y aprueba o rechaza en: ${panel}`,
-      ].join('\n'),
-    );
+    const cuerpo = [
+      `Nueva postulacion para revisar:`,
+      `Nombre: ${datos.nombre}`,
+      `Correo: ${datos.email}`,
+      `Ubicacion: ${datos.ciudad} - ${datos.zona}`,
+      `Experiencia: ${datos.experiencia_anios} anos`,
+      `Documento: ${datos.documento_tipo}, maximo ${datos.max_perros} perros`,
+      ``,
+      `Revisala y aprueba o rechaza en: ${panel}`,
+    ].join('\n');
+    // Cada canal que este configurado intenta entregar; basta con que uno llegue.
+    return Promise.all([
+      this.enviar(this.destinatarioAdmin, `CaniGo: nueva postulacion de ${datos.nombre}`, cuerpo),
+      this.enviarTelegram(`CaniGo: nueva postulacion de ${datos.nombre}\n${cuerpo}`),
+    ]).then(([correo, telegram]) => correo || telegram);
   }
 }

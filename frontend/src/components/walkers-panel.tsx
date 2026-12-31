@@ -6,6 +6,7 @@ import {
   ApiError,
   cambiarEstadoPaseador,
   descargarRegistroSic,
+  emitirCodigosAdmin,
   listarPaseadoresAdmin,
   logout,
   yo,
@@ -39,6 +40,9 @@ export function WalkersPanel() {
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [busyId, setBusyId] = useState<number | null>(null);
   const [sicBusy, setSicBusy] = useState(false);
+  const [correoCodigos, setCorreoCodigos] = useState("");
+  const [codigosAdmin, setCodigosAdmin] = useState<string[] | null>(null);
+  const [emitiendo, setEmitiendo] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
 
   const load = useCallback(
@@ -99,6 +103,24 @@ export function WalkersPanel() {
       setAviso({ texto: "No pudimos descargar el registro SIC. Inténtalo de nuevo.", error: true });
     } finally {
       setSicBusy(false);
+    }
+  };
+
+  const emitir = async () => {
+    setEmitiendo(true);
+    setCodigosAdmin(null);
+    try {
+      setCodigosAdmin(await emitirCodigosAdmin(correoCodigos));
+    } catch (e) {
+      setAviso({
+        texto:
+          e instanceof ApiError && e.status === 404
+            ? "No existe ninguna cuenta con ese correo."
+            : "No pudimos emitir los códigos. Inténtalo de nuevo.",
+        error: true,
+      });
+    } finally {
+      setEmitiendo(false);
     }
   };
 
@@ -236,6 +258,67 @@ export function WalkersPanel() {
             />
           )}
         </section>
+
+        {sesion?.rol === "admin" && (
+          <section
+            aria-label="Códigos de recuperación"
+            className="mt-6 rounded-3xl bg-white p-6 shadow-sm sm:p-8"
+          >
+            <h2 className="font-display text-xl font-bold">
+              Códigos de recuperación
+            </h2>
+            <p className="mt-2 max-w-[70ch] text-sm text-gris">
+              Si un paseador perdió su clave y sus códigos: verifica su identidad
+              contra el registro y emite un juego nuevo. Los códigos se muestran
+              una sola vez; entrégaselos por un medio verificado y queda
+              auditado.
+            </p>
+            <div className="mt-4 flex flex-wrap items-end gap-3">
+              <div className="min-w-64 flex-1">
+                <label className="block text-sm font-medium" htmlFor="cod-correo">
+                  Correo de la cuenta
+                </label>
+                <input
+                  id="cod-correo"
+                  type="email"
+                  value={correoCodigos}
+                  onChange={(e) => setCorreoCodigos(e.target.value)}
+                  className="field-control mt-1.5"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => void emitir()}
+                disabled={emitiendo || !correoCodigos.trim()}
+                className="btn btn-primario"
+              >
+                {emitiendo ? "Emitiendo..." : "Emitir códigos"}
+              </button>
+            </div>
+            {codigosAdmin && (
+              <>
+                <ul className="mt-4 grid gap-2 text-center font-mono text-sm tracking-wider sm:grid-cols-3">
+                  {codigosAdmin.map((c) => (
+                    <li key={c} className="rounded-xl bg-linea/60 px-3 py-2">
+                      {c}
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => void navigator.clipboard?.writeText(codigosAdmin.join("\n")).catch(() => undefined)}
+                  className="btn btn-suave mt-3 min-h-11 px-4 text-sm"
+                >
+                  Copiar
+                </button>
+                <p className="mt-2 text-xs text-gris">
+                  Se mostran solo esta vez. Si se pierden, se emite otro juego
+                  (el anterior queda invalidado).
+                </p>
+              </>
+            )}
+          </section>
+        )}
       </main>
 
       <div

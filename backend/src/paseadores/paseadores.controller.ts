@@ -78,6 +78,14 @@ export class PaseadoresController {
     return r;
   }
 
+  // Codigos de respaldo: el paseador se genera su propio juego desde su area.
+  @Post('paseador/codigos')
+  @UseGuards(SesionGuard)
+  @Roles('paseador')
+  misCodigos(@Usuario() u: SesionUsuario) {
+    return this.service.generarMisCodigos(u);
+  }
+
   // ---- Administracion (F-45) ----
 
   @Get('admin/paseadores')
@@ -133,5 +141,16 @@ export class PaseadoresController {
   @Roles('admin')
   purgarBajas() {
     return this.service.purgarBajas();
+  }
+
+  // Reposicion de codigos tras verificacion manual de identidad.
+  @Post('admin/codigos')
+  @UseGuards(SesionGuard)
+  @Roles('admin')
+  emitirCodigos(
+    @Usuario() admin: SesionUsuario,
+    @Body() body: { correo?: string },
+  ) {
+    return this.service.emitirCodigosPara(admin, body?.correo ?? '');
   }
 }

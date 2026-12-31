@@ -46,6 +46,16 @@ export const solicitarRecuperacion = async (correo: string) =>
 export const restablecerClave = async (token: string, clave: string) =>
   http.post("/v1/auth/restablecer", { token, clave }).then((r) => r.data);
 
+// Modelo de codigos de respaldo (recuperacion sin correo).
+export const recuperarConCodigo = async (correo: string, codigo: string, clave: string) =>
+  http.post("/v1/auth/recuperar-codigo", { correo, codigo, clave }).then((r) => r.data);
+
+export const generarMisCodigos = async (): Promise<string[]> =>
+  (await http.post<{ codigos: string[] }>("/v1/paseador/codigos")).data.codigos;
+
+export const emitirCodigosAdmin = async (correo: string): Promise<string[]> =>
+  (await http.post<{ codigos: string[] }>("/v1/admin/codigos", { correo })).data.codigos;
+
 export const yo = async () => {
   const { data } = await http.get<SesionUsuario>("/v1/auth/me");
   return data;

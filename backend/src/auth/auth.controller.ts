@@ -86,6 +86,20 @@ export class AuthController {
     return { ok: true };
   }
 
+  // Modelo de codigos de respaldo: correo + codigo + clave nueva, sin correo.
+  @Post('recuperar-codigo')
+  @HttpCode(200)
+  async recuperarCodigo(@Body() body: any) {
+    const correo =
+      typeof body?.correo === 'string' ? body.correo.trim().toLowerCase() : '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+      throw new BadRequestException('Correo invalido');
+    }
+    const codigo = typeof body?.codigo === 'string' ? body.codigo : '';
+    const clave = typeof body?.clave === 'string' ? body.clave : '';
+    return this.auth.recuperarConCodigo(correo, codigo, clave);
+  }
+
   @Post('logout')
   async logout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const raw = req.headers.cookie ?? '';

@@ -208,4 +208,87 @@ describe('Auth y permisos (B-01/B-02)', () => {
       .send({ token, clave: 'nuevoclave3' });
     expect(res.status).toBe(401);
   });
+
+  it('codigos de respaldo: generar, recuperar clave, un solo uso, audita', async () => {
+    const correo = correoUnico();
+    const agente = request.agent(app.getHttpServer());
+    await agente
+      .post('/api/v1/auth/registro')
+      .send({ correo, clave: 'secreto123', rol: 'paseador' });
+
+    const sinSesion = await request(app.getHttpServer())
+      .post('/api/v1/paseador/codigos')
+      .send({});
+    expect(sinSesion.status).toBe(401);
+
+    const gen = await agente.post('/api/v1/paseador/codigos').send({});
+    expect(gen.status).toBe(201);
+    expect(gen.body.codigos).toHaveLength(6);
+    expect(gen.body.codigos[0]).toMatch(/^[A-Z2-9]{5}-[A-Z2-9]{5}$/);
+
+    const malo = await request(app.getHttpServer())
+      .post('/api/v1/auth/recuperar-codigo')
+      .send({ correo, codigo: 'ZZZZZ-ZZZZZ', clave: 'recup12345' });
+    expect(malo.status).toBe(401);
+
+    const [usado, siguiente] = gen.body.codigos as string[];
+    const ok = await request(app.getHttpServer())
+      .post('/api/v1/auth/recuperar-codigo')
+      .send({ correo, codigo: usado.toLowerCase(), clave: 'recup12345' });
+    expect(ok.status).toBe(200);
+
+    const reuso = await request(app.getHttpServer())
+      .post('/api/v1/auth/recuperar-codigo')
+      .send({ correo, codigo: usado, clave: 'recup12345x' });
+    expect(reuso.status).toBe(401);
+
+    // Clave nueva entra; la sesion anterior murio.
+    const me = await agente.get('/api/v1/auth/me');
+    expect(me.status).toBe(401);
+    const login = await request(app.getHttpServer())
+      .post('/api/v1/auth/login')
+      .send({ correo, clave: 'recup12345' });
+    expect(login.status).toBe(201);
+
+    // El juego sigue vivo: otro codigo intacto funciona.
+    const ok2 = await request(app.getHttpServer())
+      .post('/api/v1/auth/recuperar-codigo')
+      .send({ correo, codigo: siguiente, clave: 'recup67890' });
+    expect(ok2.status).toBe(200);
+
+    const auditoria = await prisma.auditLog.findMany({
+      where: { accion: 'auth.recuperar_codigo' },
+    });
+    expect(auditoria).toHaveLength(2);
+  });
+
+  it('codigos: el admin repone tras verificacion manual; no-admin 403', async () => {
+    const objetivo = correoUnico();
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/registro')
+      .send({ correo: objetivo, clave: 'secreto123', rol: 'paseador' });
+
+    const duenoCorreo = correoUnico();
+    const dueno = request.agent(app.getHttpServer());
+    await dueno
+      .post('/api/v1/auth/registro')
+      .send({ correo: duenoCorreo, clave: 'secreto123' });
+    const noAdmin = await dueno.post('/api/v1/admin/codigos').send({ correo: objetivo });
+    expect(noAdmin.status).toBe(403);
+
+    const adminCorreo = correoUnico();
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/registro')
+      .send({ correo: adminCorreo, clave: 'secreto123' });
+    await prisma.user.update({ where: { correo: adminCorreo }, data: { rol: 'admin' } });
+    const admin = request.agent(app.getHttpServer());
+    await admin.post('/api/v1/auth/login').send({ correo: adminCorreo, clave: 'secreto123' });
+
+    const emitido = await admin.post('/api/v1/admin/codigos').send({ correo: objetivo });
+    expect(emitido.status).toBe(201);
+    expect(emitido.body.codigos).toHaveLength(6);
+
+    const fantasma = await admin.post('/api/v1/admin/codigos').send({ correo: 'nadie@test.com' });
+    expect(fantasma.status).toBe(404);
+  });
 });

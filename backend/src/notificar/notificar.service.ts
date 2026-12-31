@@ -79,6 +79,12 @@ export class NotificarService {
     }
   }
 
+  avisoRecuperacion(correo: string): Promise<boolean> {
+    return this.enviarTelegram(
+      `CaniGo: ${correo} recupero su clave con un codigo de respaldo.`,
+    );
+  }
+
   recuperarClave(correo: string, enlace: string): Promise<boolean> {
     return this.enviar(
       correo,

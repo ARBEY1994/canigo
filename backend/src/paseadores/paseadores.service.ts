@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
+import { AuthService } from '../auth/auth.service';
 import type { SesionUsuario } from '../auth/auth.tipos';
 
 // Campos que un visitante puede ver. El telefono/email solo tras el aviso (F-42).
@@ -30,7 +31,10 @@ export const DIAS_RETENCION_BAJA = 730;
 
 @Injectable()
 export class PaseadoresService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auth: AuthService,
+  ) {}
 
   // F-45: listado admin (reemplaza el viejo GET /walkers v0.4): filas completas,
   // incluida identidad y plan, porque el admin responde por el registro SIC.
@@ -305,5 +309,39 @@ export class PaseadoresService {
       });
     }
     return { eliminados: ids.length };
+  }
+
+  // Codigos de respaldo del propio dueno: se regeneran (los anteriores quedan
+  // invalidados) y se muestran una sola vez.
+  async generarMisCodigos(usuario: SesionUsuario) {
+    const codigos = await this.auth.generarCodigos(usuario.id);
+    await this.prisma.auditLog.create({
+      data: {
+        actor_user_id: usuario.id,
+        accion: 'paseador.codigos_generados',
+        objetivo: `user:${usuario.id}`,
+      },
+    });
+    return { codigos };
+  }
+
+  // Cuando el paseador perdio clave Y codigos: el admin verifica la identidad
+  // fuera de banda (documento del registro) y emite un juego nuevo.
+  async emitirCodigosPara(admin: SesionUsuario, correo: string) {
+    const limpio = (correo ?? '').trim().toLowerCase();
+    const user = limpio
+      ? await this.prisma.user.findUnique({ where: { correo: limpio } })
+      : null;
+    if (!user) throw new NotFoundException('No existe una cuenta con ese correo');
+    const codigos = await this.auth.generarCodigos(user.id);
+    await this.prisma.auditLog.create({
+      data: {
+        actor_user_id: admin.id,
+        accion: 'admin.codigos_emitidos',
+        objetivo: `user:${user.id}`,
+        detalle: { correo: limpio },
+      },
+    });
+    return { codigos };
   }
 }

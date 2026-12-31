@@ -57,6 +57,7 @@ model User {
 
   sessions Session[]
   resets   PasswordReset[]
+  recoveryCodes RecoveryCode[]
 
   @@map("users")
 }
@@ -85,6 +86,21 @@ model PasswordReset {
 
   @@index([user_id])
   @@map("password_resets")
+}
+
+// Modelo de recuperacion sin correo: codigos de respaldo de un solo uso
+// (el usuario los guarda; olvido de clave = correo + codigo + clave nueva).
+// Hash Argon2 con salt propio: la tabla filtrada no revela codigos.
+model RecoveryCode {
+  id         String    @id @default(uuid())
+  user       User      @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  user_id    String
+  token_hash String
+  usada_en   DateTime?
+  creada_en  DateTime  @default(now())
+
+  @@index([user_id])
+  @@map("recovery_codes")
 }
 
 // Fase 1 (contrato 4.2): cobertura nacional. Los servicios/precios centrales del

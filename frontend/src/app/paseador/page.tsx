@@ -7,6 +7,7 @@ import {
   ApiError,
   actualizarMiPerfil,
   cerrarCuentaPaseador,
+  generarMisCodigos,
   getMiPerfil,
   logout,
   yo,
@@ -56,6 +57,8 @@ export default function PaseadorPage() {
   const [guardando, setGuardando] = useState(false);
   const [okMsg, setOkMsg] = useState<string | null>(null);
   const [form, setForm] = useState<FormPerfil | null>(null);
+  const [codigos, setCodigos] = useState<string[] | null>(null);
+  const [generando, setGenerando] = useState(false);
   const bajaDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -121,6 +124,39 @@ export default function PaseadorPage() {
     } finally {
       setGuardando(false);
     }
+  };
+
+  const generar = async () => {
+    setGenerando(true);
+    setError(null);
+    try {
+      setCodigos(await generarMisCodigos());
+    } catch {
+      setError("No pudimos generar los códigos. Inténtalo de nuevo.");
+    } finally {
+      setGenerando(false);
+    }
+  };
+
+  const copiar = async () => {
+    if (codigos) await navigator.clipboard?.writeText(codigos.join("\n")).catch(() => undefined);
+  };
+
+  const descargar = () => {
+    if (!codigos) return;
+    const texto = [
+      "CaniGo - codigos de recuperacion",
+      "Guardalos en un lugar seguro. Cada codigo sirve una sola vez.",
+      "",
+      ...codigos,
+      "",
+    ].join("\n");
+    const url = URL.createObjectURL(new Blob([texto], { type: "text/plain" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "codigos-canigo.txt";
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const fecha = (iso: string | null) =>
@@ -248,6 +284,48 @@ export default function PaseadorPage() {
                 </p>
               )}
             </section>
+
+            {!perfil.baja_solicitada_en && (
+              <section
+                aria-label="Acceso de respaldo"
+                className="mt-6 rounded-3xl bg-white p-8 shadow-sm"
+              >
+                <h2 className="font-display text-xl font-bold">Acceso de respaldo</h2>
+                <p className="mt-2 text-sm text-gris">
+                  Si olvidas tu clave, con uno de estos códigos la recuperas al
+                  instante. Guárdalos en un lugar seguro: solo se muestran ahora,
+                  y cada código sirve una sola vez.
+                </p>
+                {codigos ? (
+                  <>
+                    <ul className="mt-4 grid gap-2 text-center font-mono text-sm tracking-wider sm:grid-cols-2">
+                      {codigos.map((c) => (
+                        <li key={c} className="rounded-xl bg-linea/60 px-3 py-2">
+                          {c}
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-4 flex gap-3">
+                      <button type="button" onClick={() => void copiar()} className="btn btn-suave min-h-11 px-4 text-sm">
+                        Copiar
+                      </button>
+                      <button type="button" onClick={descargar} className="btn btn-primario min-h-11 px-4 text-sm">
+                        Descargar
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void generar()}
+                    disabled={generando}
+                    className="btn btn-suave mt-5"
+                  >
+                    {generando ? "Generando..." : "Generar mis códigos"}
+                  </button>
+                )}
+              </section>
+            )}
 
             {!perfil.baja_solicitada_en && (
               <section

@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -16,6 +18,22 @@ const DURACION_RESET_MS = 60 * 60 * 1000; // el enlace de recuperacion vive 1 ho
 
 // El token se guarda solo como sha256: nadie lee enlaces validos de la tabla.
 const sha256 = (v: string) => createHash('sha256').update(v).digest('hex');
+
+// Codigos de respaldo: alfabeto sin caracteres confusibles (0/O, 1/I/L).
+const ALFABETO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const MAX_INTENTOS_RECUPERACION = 5;
+const VENTANA_INTENTOS_MS = 60 * 60 * 1000;
+
+function crearCodigo(): string {
+  const bytes = randomBytes(10);
+  let s = '';
+  for (const b of bytes) s += ALFABETO[b % ALFABETO.length];
+  return `${s.slice(0, 5)}-${s.slice(5)}`;
+}
+
+// Anti-fuerza-bruta del codigo (5 intentos/hora por correo). En memoria:
+// basta para una instancia; con otra detras del balanceador, mover a Redis.
+const intentosRecuperacion = new Map<string, { n: number; desde: number }>();
 
 @Injectable()
 export class AuthService {
@@ -127,5 +145,76 @@ export class AuthService {
       this.prisma.session.deleteMany({ where: { user_id: fila.user_id } }),
     ]);
     return { ok: true };
+  }
+
+  // --- Codigos de respaldo (recuperacion sin correo) ---
+
+  // Regenera el juego: invalida los anteriores. Se muestran UNA sola vez.
+  async generarCodigos(usuarioId: string): Promise<string[]> {
+    await this.prisma.recoveryCode.deleteMany({ where: { user_id: usuarioId } });
+    const planos = Array.from({ length: 6 }, crearCodigo);
+    await this.prisma.recoveryCode.createMany({
+      data: await Promise.all(
+        planos.map(async (codigo) => ({ user_id: usuarioId, token_hash: await hash(codigo) })),
+      ),
+    });
+    return planos;
+  }
+
+  async recuperarConCodigo(correo: string, codigo: string, clave: string) {
+    const normalizado = correo.trim().toLowerCase();
+    const intentos = intentosRecuperacion.get(normalizado);
+    if (intentos && Date.now() - intentos.desde < VENTANA_INTENTOS_MS && intentos.n >= MAX_INTENTOS_RECUPERACION) {
+      throw new HttpException(
+        { codigo: 'demasiados_intentos', mensaje: 'Espera una hora e intentalo de nuevo.' },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    if (clave.length < 8) {
+      throw new BadRequestException('La clave debe tener al menos 8 caracteres');
+    }
+    const invalido = new UnauthorizedException('Correo o codigo incorrectos');
+    const user = await this.prisma.user.findUnique({ where: { correo: normalizado } });
+    if (!user) {
+      this.registrarIntentoFallido(normalizado);
+      throw invalido;
+    }
+    const activos = await this.prisma.recoveryCode.findMany({
+      where: { user_id: user.id, usada_en: null },
+      orderBy: { creada_en: 'asc' },
+    });
+    const presentado = (codigo ?? '').trim().toUpperCase();
+    let usado = null;
+    for (const fila of activos) {
+      if (await verify(fila.token_hash, presentado).catch(() => false)) {
+        usado = fila;
+        break;
+      }
+    }
+    if (!usado) {
+      this.registrarIntentoFallido(normalizado);
+      throw invalido;
+    }
+    const password_hash = await hash(clave);
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: user.id }, data: { password_hash } }),
+      this.prisma.recoveryCode.update({ where: { id: usado.id }, data: { usada_en: new Date() } }),
+      this.prisma.session.deleteMany({ where: { user_id: user.id } }),
+    ]);
+    intentosRecuperacion.delete(normalizado);
+    await this.prisma.auditLog.create({
+      data: { actor_user_id: null, accion: 'auth.recuperar_codigo', objetivo: `user:${user.id}` },
+    });
+    void this.notificar.avisoRecuperacion(user.correo);
+    return { ok: true };
+  }
+
+  private registrarIntentoFallido(correo: string): void {
+    const v = intentosRecuperacion.get(correo);
+    if (!v || Date.now() - v.desde > VENTANA_INTENTOS_MS) {
+      intentosRecuperacion.set(correo, { n: 1, desde: Date.now() });
+    } else {
+      v.n += 1;
+    }
   }
 }
